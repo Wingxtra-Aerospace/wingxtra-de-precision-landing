@@ -147,6 +147,7 @@ Owner roles are proposed responsibilities, not assignments to named staff. Engin
 | L02 | Publish commissioning and support matrix / Integration | PLANNED | Applicable qualification evidence | Separate implemented, simulated, bench-tested and flight-qualified columns |
 | L03 | Establish upstream-change and dependency regression process / Engineering | PLANNED | First supported release | Named maintenance responsibility and required checks after changes; remains ongoing |
 | L04 | Maintain progress and evidence through releases / Engineering | PLANNED | P01–P02 | Same-change tracker updates, decision history and reopening invalidated acceptance; ongoing |
+| L05 | Publish a version-tagged public image for the FlightOS extension store / Engineering | IN REVIEW | D11; public GHCR package | A `v*` git tag publishes `<version>` beside `sha-<commit>`; the FlightOS-Extensions manifest references that version. Store listing is not commissioning or flight qualification |
 | X01 | Evaluate active gimbal search/tracking / Product + Engineering | DEFERRED | M5 and a separate scope decision | Requirements, feasibility and new qualification plan before implementation |
 
 ## Immediate next actions

@@ -14,7 +14,7 @@ Open the repository's **Actions → Validate and package BlueOS extension** work
 ghcr.io/wingxtra-aerospace/wingxtra-de-precision-landing:sha-<full-40-character-commit-sha>
 ```
 
-The image tag is tied to that commit; do not guess a version tag. The workflow also provides `blueos-image-arm64` and `blueos-image-amd64` artifacts with Docker image archives. If GHCR access is denied, the repository owner must make the new package public or configure registry authentication; package visibility is separate from repository visibility.
+The image tag is tied to that commit; do not guess a version tag. A workflow run for a `v*` git tag also publishes the version without its `v` (e.g. `1.0.0-rc.2`); the FlightOS extension store installs those. The workflow also provides `blueos-image-arm64` and `blueos-image-amd64` artifacts with Docker image archives. If GHCR access is denied, the repository owner must make the new package public or configure registry authentication; package visibility is separate from repository visibility.
 
 An alternative is to build on the target architecture and publish to your own registry:
 

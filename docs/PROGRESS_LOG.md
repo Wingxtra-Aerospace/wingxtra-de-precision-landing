@@ -79,6 +79,13 @@ Append dated entries; retain earlier results and decisions. Current task states 
 - Corrected tracker wording that implied qualification had started; tied the older archive-digest table explicitly to PR-head run 34830596708 and changed historical implementation wording to past tense. Pinned the initial source-review links to their actual baseline, aligned O01/O09 dependencies with F01's completed vendoring scope, and made the next actions follow D03's fixed-camera-first sequence. No architectural decision, task acceptance, flight setting or runtime behaviour changed.
 - This documentation-only correction updates current status and evidence; F02–F03/G01–G05 remain IN PROGRESS. Next: R01–R04 inputs, version-matched fixed-camera SITL, measured CM4/Pixhawk commissioning, then the gated fixed/gimbal qualification sequence. Landmark comparison remains blocked on supplied material.
 
+## 2026-12-03 — L05: version-tagged image for the FlightOS extension store
+
+- The user decided (D11) to list this extension in the FlightOS-Extensions store from a public GHCR package. The FlightOS extension manager lists only semver-tagged versions; commit-only tags appear as unstable builds with no store metadata or compatibility.
+- The manifest job now adds `<version>` (the `v*` git tag without its `v`) to the combined image when the workflow runs for a tag. Branch and PR behaviour is unchanged.
+- Validation: workflow diff reviewed; the tag path is exercised only when `v1.0.0-rc.2` is pushed after merge. No runtime, flight setting or test behaviour changed.
+- Next: merge, push `v1.0.0-rc.2`, confirm the `1.0.0-rc.2` tag and digest in GHCR, then reference it from the FlightOS-Extensions manifest. Installation through the store is not commissioning (F05) or flight qualification.
+
 ## Entry template
 
 Copy for the next meaningful change:
