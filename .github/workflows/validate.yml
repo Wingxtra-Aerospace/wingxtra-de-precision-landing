@@ -121,4 +121,9 @@ jobs:
           COMMIT: ${{ github.sha }}
         run: |
           IMAGE="ghcr.io/${REPOSITORY,,}"
-          docker buildx imagetools create --tag "$IMAGE:sha-$COMMIT" "$IMAGE:sha-$COMMIT-amd64" "$IMAGE:sha-$COMMIT-arm64"
+          TAGS=(--tag "$IMAGE:sha-$COMMIT")
+          # Extension stores (FlightOS/BlueOS) list only semver tags, so a v* git tag also publishes its version
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            TAGS+=(--tag "$IMAGE:${GITHUB_REF_NAME#v}")
+          fi
+          docker buildx imagetools create "${TAGS[@]}" "$IMAGE:sha-$COMMIT-amd64" "$IMAGE:sha-$COMMIT-arm64"
