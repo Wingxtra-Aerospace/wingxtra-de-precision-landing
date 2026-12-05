@@ -82,3 +82,29 @@ def test_invalid_board_rejected(board_data, mutation):
         m["object_points"][0][2] = 0.1
     with pytest.raises(ValueError):
         LandingTargetLayout.from_dict(b)
+
+
+def square(mid, x, y, side):
+    h = side / 2
+    points = [[x - h, y + h, 0], [x + h, y + h, 0], [x + h, y - h, 0], [x - h, y - h, 0]]
+    return {"family": "tag36h11", "id": mid, "object_points": points}
+
+
+@pytest.mark.parametrize("height", [0.6, 1.0, 1.5])
+def test_tilted_multi_size_board_keeps_every_consistent_tag(intrinsics, height):
+    # One large and three small tags on one sheet, seen from a tilted, offset camera.
+    layout = LandingTargetLayout.from_dict(
+        {
+            "markers": [
+                square(150, -0.13, 0, 0.17),
+                square(151, 0, 0, 0.042),
+                square(152, 0, -0.08, 0.042),
+                square(153, 0, 0.08, 0.042),
+            ]
+        }
+    )
+    r, t = [np.pi - 0.14, 0.07, 0.35], [0.25 * height, 0.15 * height, height]
+    pose = estimator(layout, intrinsics).estimate(render_board(layout, intrinsics, r=r, t=t))
+    assert pose is not None
+    assert set(pose["used_ids"]) == set(layout.markers)
+    assert np.allclose(pose["tvec"], t, atol=0.01 * height)

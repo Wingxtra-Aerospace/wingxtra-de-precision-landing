@@ -55,6 +55,28 @@ class MultiTagPoseEstimator:
     def estimate(self, frame):
         return self.estimate_corners(*self.detect(frame))
 
+    def _solve(self, selected):
+        obj = np.concatenate([s[1] for s in selected]).astype(np.float64)
+        img = np.concatenate([s[2] for s in selected]).astype(np.float64)
+        try:
+            result = cv2.solvePnPGeneric(obj, img, self.K, self.dist, flags=cv2.SOLVEPNP_IPPE)
+        except cv2.error:
+            return None
+        best = None
+        # IPPE returns both planar solutions; choose physically visible minimum error.
+        for r, t in zip(result[1], result[2]):
+            if not np.isfinite(r).all() or not np.isfinite(t).all():
+                continue
+            rotation = cv2.Rodrigues(r)[0]
+            if np.any((obj @ rotation.T + t.reshape(3))[:, 2] <= 0) or t[2, 0] <= 0:
+                continue
+            projected = cv2.projectPoints(obj, r, t, self.K, self.dist)[0].reshape(-1, 2)
+            errors = np.linalg.norm(img - projected, axis=1)
+            rms = float(np.sqrt(np.mean(errors**2)))
+            if np.isfinite(rms) and (best is None or rms < best[0]):
+                best = (rms, r, t, errors)
+        return best
+
     def estimate_corners(self, corners, ids):
         if ids is None:
             return None
@@ -72,58 +94,23 @@ class MultiTagPoseEstimator:
             ):
                 continue
             selected.append((mid, self.layout.markers[mid].corners_xyz, p))
-        if not selected:
-            return None
-        obj = np.concatenate([s[1] for s in selected]).astype(np.float64)
-        img = np.concatenate([s[2] for s in selected]).astype(np.float64)
-        try:
-            if len(selected) >= 2:
-                ok, r, t, inliers = cv2.solvePnPRansac(
-                    obj,
-                    img,
-                    self.K,
-                    self.dist,
-                    iterationsCount=100,
-                    reprojectionError=self.cfg.max_reprojection_px,
-                    confidence=0.999,
-                    flags=cv2.SOLVEPNP_EPNP,
-                )
-                if not ok or inliers is None:
-                    return None
-                inlier_set = set(inliers.flatten().tolist())
-                retained = [
-                    i
-                    for i in range(len(selected))
-                    if all(4 * i + k in inlier_set for k in range(4))
-                ]
-                # Do not silently reduce contradictory multi-tag evidence to one tag.
-                if len(retained) < 2:
-                    return None
-                selected = [selected[i] for i in retained]
-                obj = np.concatenate([s[1] for s in selected]).astype(np.float64)
-                img = np.concatenate([s[2] for s in selected]).astype(np.float64)
-            # IPPE returns both planar solutions; choose physically visible minimum error.
-            result = cv2.solvePnPGeneric(obj, img, self.K, self.dist, flags=cv2.SOLVEPNP_IPPE)
-            candidates = []
-            for r, t in zip(result[1], result[2]):
-                if not np.isfinite(r).all() or not np.isfinite(t).all():
-                    continue
-                rotation = cv2.Rodrigues(r)[0]
-                if np.any((obj @ rotation.T + t.reshape(3))[:, 2] <= 0) or t[2, 0] <= 0:
-                    continue
-                projected = cv2.projectPoints(obj, r, t, self.K, self.dist)[0].reshape(-1, 2)
-                errors = np.linalg.norm(img - projected, axis=1)
-                rms = float(np.sqrt(np.mean(errors**2)))
-                if np.isfinite(rms):
-                    candidates.append((rms, r, t, errors))
-            if not candidates:
+        # Drop whole tags, worst first, until one planar solve explains every remaining corner.
+        # Corner-level RANSAC is avoided: OpenCV samples it with EPnP, which is unreliable on a
+        # planar board and rejected good tags whenever the camera was tilted.
+        while selected:
+            solution = self._solve(selected)
+            if solution is not None:
+                rms, r, t, errors = solution
+                if rms <= self.cfg.max_reprojection_px and np.max(errors) <= (
+                    2 * self.cfg.max_reprojection_px
+                ):
+                    break
+            # Do not silently reduce contradictory multi-tag evidence to one tag.
+            if solution is None or len(selected) <= 2:
                 return None
-            rms, r, t, errors = min(candidates, key=lambda c: c[0])
-            if rms > self.cfg.max_reprojection_px or np.max(errors) > (
-                2 * self.cfg.max_reprojection_px
-            ):
-                return None
-        except cv2.error:
+            worst = int(np.argmax(errors.reshape(-1, 4).max(axis=1)))
+            selected = selected[:worst] + selected[worst + 1 :]
+        else:
             return None
         t = t.reshape(3)
         return {
