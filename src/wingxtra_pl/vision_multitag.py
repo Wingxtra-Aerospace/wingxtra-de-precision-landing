@@ -24,6 +24,10 @@ class DetectorConfig:
 TAG_CELLS = 8
 
 
+def _min_edge(points):
+    return float(np.min(np.linalg.norm(points - np.roll(points, -1, axis=0), axis=1)))
+
+
 class MultiTagPoseEstimator:
     def __init__(
         self,
@@ -136,16 +140,19 @@ class MultiTagPoseEstimator:
             p = np.asarray(corner, dtype=np.float64).reshape(4, 2)
             if not np.isfinite(p).all():
                 continue
-            if np.min(np.linalg.norm(p - np.roll(p, -1, axis=0), axis=1)) < (
-                self.cfg.min_tag_edge_px
-            ):
+            if _min_edge(p) < self.cfg.min_tag_edge_px:
                 continue
             selected.append((mid, self.layout_of[mid].markers[mid].corners_xyz, p))
         if not selected:
             return None
-        # Solve one target per frame: the layout owning the tag nearest the image centre.
+        # Solve one target per frame: the layout owning the tag nearest the image centre. Only
+        # well-resolved tags compete, so a small sheet seen from altitude does not displace the
+        # large ground tags that measure height far more precisely.
         centre = self.K[:2, 2]
-        nearest = min(selected, key=lambda s: np.linalg.norm(s[2].mean(axis=0) - centre))[0]
+        resolved = [s for s in selected if _min_edge(s[2]) >= self.cfg.min_px_per_cell * TAG_CELLS]
+        nearest = min(
+            resolved or selected, key=lambda s: np.linalg.norm(s[2].mean(axis=0) - centre)
+        )[0]
         layout = self.layout_of[nearest]
         selected = [s for s in selected if s[0] in layout.markers]
         # Drop whole tags, worst first, until one planar solve explains every remaining corner.

@@ -135,6 +135,12 @@ Append dated entries; retain earlier results and decisions. Current task states 
 - Validation: unit tests for the packet fields, the level/tilted/steep board range and gimbal-mode exclusion; ruff clean. Full suite on Windows shows only the known Linux-only socket failures. No SITL, bench rangefinder or flight evidence yet.
 - Next: set `PLND_LAG` from the suggestion on the bench; SITL check of `RNGFND1_TYPE=10` with the board range.
 
+## 2026-12-05 — D17/T02: simulated-camera regressions and layout choice fix
+
+- Added `tests/test_simulation.py`: an A4 multi-size sheet centred in a four-tag 0.7 m ground pad, rendered supersampled with blur and sensor noise at 1280×960, from 0.3 to 12 m, level and 8° tilted with offset. Checks lateral error ≤ 1 % of height + 5 mm, height error ≤ 2 % + 5 mm, reprojection RMS, the chosen layout and the encoded LANDING_TARGET angles and distance.
+- The sweep exposed a defect: between 4 and 8 m the nearest-centre layout rule solved the small sheet tag (about 20 px) instead of the ground pad, with 14 cm height error at 6 m. Layout choice now only considers well-resolved tags (D17); the error at 6 m falls to about 2 mm.
+- Validation: 26 simulation tests pass with the fix and 3 fail without it; vision tests unchanged and passing; ruff clean. Simulation only; no camera or flight evidence.
+
 ## Entry template
 
 Copy for the next meaningful change:
