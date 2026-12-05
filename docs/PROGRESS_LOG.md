@@ -93,6 +93,15 @@ Append dated entries; retain earlier results and decisions. Current task states 
 - Validation: the script passed against the published `1.0.0-rc.2` image with `1.0.0-rc.2` and failed (exit 1, both labels reported) with `1.0.0`. The workflow step runs only for tag builds, so this PR's CI does not exercise it; the next `v*` tag does. No runtime, flight setting or test behaviour changed.
 - Next: merge. Before the next release tag, update both Dockerfile labels (and `pyproject.toml`) to the new version.
 
+## 2026-12-05 — REF01/D12: tilted multi-tag boards no longer lose the target
+
+- REF01 moved from BLOCKED to IN PROGRESS: the user supplied the Landmark card and authorised reverse engineering. It was reviewed read-only outside the repository; nothing from it is stored here.
+- A rendering simulation of a one-sheet multi-size board (one large and three small tags) with the Landmark camera's intrinsics found that, whenever two or more tags were visible and the camera was tilted 8°, the estimator returned no target from 0.25 m to 2 m. Cause: the corner-level `solvePnPRansac` outlier step. OpenCV's RANSAC always fits its samples with EPnP, which is unreliable on a planar board, so it marked consistent tags as outliers and the two-tag rule then rejected the frame. The final all-tag IPPE solve fitted the same frames to about 0.25 px.
+- D12: the estimator now runs one IPPE solve over all tags and drops whole tags, worst first, only when that solve fails the existing reprojection gates. Contradictory two-tag evidence is still rejected.
+- Validation: the new `test_tilted_multi_size_board_keeps_every_consistent_tag` fails on the previous code at 0.6, 1.0 and 1.5 m and passes now; all vision tests pass. In the simulation every case from 0.25 m to 6 m now gives a pose (0–11 cm lateral error); the A4 board is out of range from about 8 m. The Linux-only socket tests were not run locally; CI runs them.
+- Limitations: simulation and unit tests only. No camera, bench or flight evidence; F05 and V01–V03 are unchanged.
+- Next: camera sources for the Pi camera, USB and Ethernet gimbal cameras; TIMESYNC timestamps and a board-derived DISTANCE_SENSOR; then a recorded comparison against the Landmark system over the same board.
+
 ## 2026-12-05 — D13/F05: one container for Ethernet, USB and Pi cameras
 
 - D13: the user wants Ethernet gimbal, USB and Raspberry Pi CSI cameras all supported. The code already had `rtsp`, `mjpeg`, `v4l2` and `picamera2` sources, but the container could open neither local kind: it had no camera device access and no Picamera2.

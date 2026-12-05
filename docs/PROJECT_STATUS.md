@@ -15,7 +15,7 @@ This is the authoritative progress register. Read the [development plan](DEVELOP
 | Candidate version | `1.0.0-rc.2`. Installation must identify the tested commit/image, not an assumed latest tag. |
 | Selected hardware | User selected CM4 8GB RAM / 32GB eMMC with Holybro Pixhawk 6X CM4 baseboard. Selection is confirmed; operation of this assembly with Wingxtra is not yet verified. |
 | Flight qualification | None recorded for Wingxtra. No physical-camera benchmark, completed Wingxtra SITL landing or aircraft landing was available during the software reviews. |
-| Reference system | User reports successful Landmark operation and intends to supply its memory-card contents. The files have not been supplied or examined. |
+| Reference system | User supplied the Landmark memory card on 2026-12-05 and authorised reverse engineering. It was reviewed read-only outside this repository; no Landmark software, layouts or calibration are stored here. |
 
 ## Merge-integrity review — 2026-09-14
 
@@ -125,7 +125,7 @@ Owner roles are proposed responsibilities, not assignments to named staff. Engin
 | R03 | Define accuracy, range, latency and resource budgets / Product + Engineering | BLOCKED | Need operating envelope and acceptance targets | Numeric pass/fail limits; no unspecified thresholds at qualification |
 | R04 | Decide acquisition, target-loss, override and touchdown policy / Product + Flight test | BLOCKED | Resolve O04 in decision log | State/transition table, authority and fallback policy for every intended mode |
 | R05 | Finalise coordinate, timing, health and version contracts / Engineering | IN PROGRESS | D10 documents the implemented frame/clock handling; exposure-time mapping, R01–R04 and aircraft recovery policy remain open | Reviewed interfaces, measured timing and migration design still required; receipt-time bounds are not exposure-time synchronisation |
-| REF01 | Compare Landmark with Wingxtra / Engineering | BLOCKED | Waiting for user-supplied files, settings and optional successful logs | Read-only review and reproducible comparisons; source/binary limitations recorded. Does not block independent Wingxtra development. |
+| REF01 | Compare Landmark with Wingxtra / Engineering | IN PROGRESS | Design review done 2026-12-05; behavioural comparison needs recorded Landmark output over the same board | Read-only review and reproducible comparisons; source/binary limitations recorded. Does not block independent Wingxtra development. |
 | F01 | Vendor a versioned Wingxtra QuadPlane applet / Engineering | DONE | Merged in PR #36; R01/R04/R05 separately gate firmware/SITL and aircraft acceptance | Applet pins upstream `9456449a442617b2af1c3132b64c3120f1694583`, preserves GPL-3.0-or-later provenance and documents installation |
 | F02 | Correct acceptance order and robust applet guards / Engineering | IN PROGRESS | Independent applet review and version-matched Lua/SITL tests remain | The corrected roll/pitch/yaw return handling and guards are merged as `4819cebf823f573c738f343304556fa85ffdb88d`; all 12 Lua API-stub scenarios pass in post-merge CI run 34841164832, including missing feedback and fixed-mode independence. Firmware/SITL acceptance remains pending. |
 | F03 | Add flight-controller readiness and loss supervision / Engineering | IN PROGRESS | R04–R05 remain required for policy completion | Merged applet withholds navigation updates on unavailable target/gimbal inputs; total companion failure and target-loss aircraft policy are not yet accepted |
