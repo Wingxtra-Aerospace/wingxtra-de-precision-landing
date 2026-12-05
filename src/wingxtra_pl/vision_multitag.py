@@ -28,13 +28,15 @@ class MultiTagPoseEstimator:
     def __init__(
         self,
         cfg: DetectorConfig,
-        layout: LandingTargetLayout,
+        layouts: LandingTargetLayout | list[LandingTargetLayout],
         camera_matrix: np.ndarray,
         dist_coeffs: np.ndarray,
     ):
         if cfg.opencv_dictionary != "DICT_APRILTAG_36h11":
             raise ValueError("This board format requires DICT_APRILTAG_36h11")
-        self.cfg, self.layout = cfg, layout
+        self.cfg = cfg
+        self.layouts = [layouts] if isinstance(layouts, LandingTargetLayout) else list(layouts)
+        self.layout_of = {mid: layout for layout in self.layouts for mid in layout.markers}
         self.K = np.asarray(camera_matrix, dtype=np.float64)
         self.dist = np.asarray(dist_coeffs, dtype=np.float64)
         self.dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
@@ -129,7 +131,7 @@ class MultiTagPoseEstimator:
         all_ids = [int(i) for i in np.asarray(ids).flatten()]
         # A duplicated ID cannot identify a unique physical board corner.
         for corner, mid in zip(corners, all_ids):
-            if mid not in self.layout.markers or all_ids.count(mid) != 1:
+            if mid not in self.layout_of or all_ids.count(mid) != 1:
                 continue
             p = np.asarray(corner, dtype=np.float64).reshape(4, 2)
             if not np.isfinite(p).all():
@@ -138,7 +140,14 @@ class MultiTagPoseEstimator:
                 self.cfg.min_tag_edge_px
             ):
                 continue
-            selected.append((mid, self.layout.markers[mid].corners_xyz, p))
+            selected.append((mid, self.layout_of[mid].markers[mid].corners_xyz, p))
+        if not selected:
+            return None
+        # Solve one target per frame: the layout owning the tag nearest the image centre.
+        centre = self.K[:2, 2]
+        nearest = min(selected, key=lambda s: np.linalg.norm(s[2].mean(axis=0) - centre))[0]
+        layout = self.layout_of[nearest]
+        selected = [s for s in selected if s[0] in layout.markers]
         # Drop whole tags, worst first, until one planar solve explains every remaining corner.
         # Corner-level RANSAC is avoided: OpenCV samples it with EPnP, which is unreliable on a
         # planar board and rejected good tags whenever the camera was tilted.
@@ -163,6 +172,7 @@ class MultiTagPoseEstimator:
             "tvec": t,
             "angle_x": float(np.arctan2(t[0], t[2])),
             "angle_y": float(np.arctan2(t[1], t[2])),
+            "target_num": layout.target_num,
             "used_ids": [s[0] for s in selected],
             "num_markers_used": len(selected),
             "reproj_rmse_px": rms,

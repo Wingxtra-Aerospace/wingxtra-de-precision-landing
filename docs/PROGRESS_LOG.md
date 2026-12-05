@@ -119,6 +119,15 @@ Append dated entries; retain earlier results and decisions. Current task states 
 - Limitations: timings are desktop simulation; Pi CPU timing and real-camera behaviour are not yet measured. F05 and V01–V03 unchanged.
 - Next: multiple layouts and Landmark file imports; TIMESYNC and DISTANCE_SENSOR.
 
+## 2026-12-05 — D15/REF01: several layouts and Landmark file imports
+
+- D14 (PR #44) merged.
+- D15: the board file may hold several layouts; IDs must be unique across them. Each frame solves the layout whose detected tag is nearest the image centre and sends its `target_num`. Tag size and coordinate limits rose to 10 m and 20 m so ground-scale patterns load. Selecting several files in the board import combines them.
+- Landmark `camera_calibration.json` files import directly, rescaled from their calibrated size to the configured resolution; a different aspect ratio (a cropped mode) is refused. Imported calibrations have no per-view errors and are marked `imported_from`.
+- Validation: both reference layouts (an A4 sheet and a ground spiral up to 6.1 m tags) load together; the reference calibration imports at 1640×1232 and 820×616 and is refused at 1280×720. New tests cover layout limits and unique IDs, nearest-layout selection with `target_num`, calibration rescaling and the cropped-mode refusal, all on synthetic data; vision, calibration and camera tests pass locally. A test of an exactly straight-down view with noise-free corners exposed a numerical singularity in the planar solver; it disappears with 10⁻⁶ rad of tilt or 0.2 px of corner noise, so it cannot occur with real images and the test uses a realistic tilt.
+- Limitations: no reference files are stored in the repository; no camera or flight evidence. F05 and V01–V03 unchanged.
+- Next: TIMESYNC timestamps and a board-derived DISTANCE_SENSOR.
+
 ## Entry template
 
 Copy for the next meaningful change:

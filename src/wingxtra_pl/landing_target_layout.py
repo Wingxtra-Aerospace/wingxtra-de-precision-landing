@@ -73,8 +73,8 @@ class LandingTargetLayout:
             ):
                 raise ValueError(f"Marker {mid}: corners must be a numeric 4x3 matrix")
             # Check bounds before converting: huge JSON integers can overflow float64.
-            if any(abs(value) > 10 for row in obj for value in row):
-                raise ValueError("Board coordinates exceed 10 metres; check units")
+            if any(abs(value) > 20 for row in obj for value in row):
+                raise ValueError("Board coordinates exceed 20 metres; check units")
             corners_xyz = np.array(obj, dtype=float)
             if corners_xyz.shape != (4, 3) or not np.isfinite(corners_xyz).all():
                 raise ValueError(f"Marker {mid}: corners must be a finite 4x3 matrix")
@@ -82,7 +82,7 @@ class LandingTargetLayout:
                 raise ValueError("Board corners must lie on the common z=0 plane")
             edges = np.roll(corners_xyz, -1, axis=0) - corners_xyz
             lengths = np.linalg.norm(edges, axis=1)
-            if not 0.002 <= lengths.mean() <= 5 or not np.allclose(
+            if not 0.002 <= lengths.mean() <= 10 or not np.allclose(
                 lengths, lengths.mean(), rtol=0.01
             ):
                 raise ValueError(f"Marker {mid}: object_points must describe a square in metres")
@@ -99,3 +99,20 @@ class LandingTargetLayout:
             markers[mid] = MarkerDef(marker_id=mid, family=family, corners_xyz=corners_xyz)
 
         return LandingTargetLayout(target_num=target_num, markers=markers)
+
+
+def parse_layouts(data) -> List[LandingTargetLayout]:
+    """One layout object, or {"layouts": [...]} for several targets (e.g. a sheet and a pad)."""
+    if isinstance(data, dict) and "layouts" in data:
+        raw = data["layouts"]
+        if not isinstance(raw, list) or not 1 <= len(raw) <= 10:
+            raise ValueError("layouts must be a list of 1 to 10 boards")
+        layouts = [LandingTargetLayout.from_dict(item) for item in raw]
+    else:
+        layouts = [LandingTargetLayout.from_dict(data)]
+    seen = set()
+    for layout in layouts:
+        if seen & set(layout.markers):
+            raise ValueError("Marker IDs must be unique across all layouts")
+        seen |= set(layout.markers)
+    return layouts

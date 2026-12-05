@@ -20,9 +20,11 @@ class Calibration(Model):
     camera_matrix: list[list[float]]
     distortion_coefficients: list[float]
     rms_px: float = Field(ge=0, le=1)
-    per_view_rms_px: list[float] = Field(min_length=15, max_length=60)
-    views: int = Field(ge=15, le=60)
+    # Imported calibrations report only the overall RMS.
+    per_view_rms_px: list[float] | None = Field(default=None, min_length=15, max_length=60)
+    views: int = Field(ge=15, le=500)
     created_utc: str
+    imported_from: str | None = Field(default=None, max_length=80)
 
     @model_validator(mode="after")
     def valid_intrinsics(self):
@@ -43,6 +45,10 @@ class Calibration(Model):
             raise ValueError("Implausible camera intrinsics")
         if d.ndim != 1 or len(d) not in {4, 5, 8, 12, 14} or not np.isfinite(d).all():
             raise ValueError("Invalid distortion coefficients")
+        if self.per_view_rms_px is None:
+            if self.imported_from is None:
+                raise ValueError("Per-view RMS is required for calibrations made here")
+            return self
         errors = np.asarray(self.per_view_rms_px)
         if (
             len(errors) != self.views
@@ -58,6 +64,38 @@ class Calibration(Model):
             and self.image_width == camera.width
             and self.image_height == camera.height
         )
+
+
+def from_landmark(data: dict, camera: CameraConfig) -> Calibration:
+    """Landmark's camera_calibration.json, rescaled from its calibrated size to this camera's."""
+    try:
+        width, height = (int(v) for v in data["image_dims"])
+        k = np.array(data["camera_matrix"], dtype=float)
+        d = np.array(data["dist_coeffs"], dtype=float).flatten()
+        rms = float(data["ret"])
+        views = len(data["rvecs"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("Not a Landmark camera_calibration.json") from exc
+    if width <= 0 or height <= 0 or k.shape != (3, 3):
+        raise ValueError("Not a Landmark camera_calibration.json")
+    # Scaling intrinsics is only valid for the same field of view; a cropped mode needs recalibration.
+    if abs(camera.width / camera.height - width / height) > 0.005 * width / height:
+        raise ValueError(
+            f"Calibrated at {width}×{height}; the camera delivers {camera.width}×{camera.height}. "
+            "Use a full-sensor mode with the same aspect ratio, or calibrate here."
+        )
+    scale = np.array([[camera.width / width], [camera.height / height], [1]])
+    return Calibration(
+        camera_fingerprint=camera.fingerprint(),
+        image_width=camera.width,
+        image_height=camera.height,
+        camera_matrix=(k * scale).tolist(),
+        distortion_coefficients=d.tolist(),
+        rms_px=rms * camera.width / width,
+        views=views,
+        created_utc=datetime.now(timezone.utc).isoformat(),
+        imported_from=f"landmark {width}x{height}",
+    )
 
 
 class CalibrationSession:

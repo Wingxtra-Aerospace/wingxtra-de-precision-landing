@@ -69,3 +69,37 @@ def test_real_chessboard_capture_rejects_duplicate_and_wrong_resolution(camera):
 def test_bad_calibration_is_rejected(calibration, change):
     with pytest.raises(ValueError):
         Calibration.model_validate({**calibration.model_dump(), **change})
+
+
+def landmark_file(width=3280, height=2464, views=169):
+    k = [[2589.1, 0.0, 1699.6], [0.0, 2597.4, 1361.3], [0.0, 0.0, 1.0]]
+    return {
+        "image_dims": [width, height],
+        "ret": 0.81,
+        "camera_matrix": k,
+        "dist_coeffs": [[0.23, -0.55, 0.002, 0.003, 0.40]],
+        "rvecs": [[0, 0, 0]] * views,
+        "tvecs": [[0, 0, 1]] * views,
+    }
+
+
+def test_landmark_calibration_is_rescaled_to_a_same_aspect_camera():
+    from wingxtra_pl.calibration import from_landmark
+    from wingxtra_pl.config import CameraConfig
+
+    camera = CameraConfig(kind="picamera2", source="0", width=1640, height=1232)
+    calibration = from_landmark(landmark_file(), camera)
+    assert calibration.matches(camera)
+    assert calibration.camera_matrix[0][0] == pytest.approx(2589.1 / 2)
+    assert calibration.camera_matrix[1][2] == pytest.approx(1361.3 * 1232 / 2464)
+    assert calibration.distortion_coefficients == pytest.approx([0.23, -0.55, 0.002, 0.003, 0.40])
+    assert calibration.views == 169 and calibration.per_view_rms_px is None
+
+
+def test_landmark_calibration_refuses_a_cropped_mode():
+    from wingxtra_pl.calibration import from_landmark
+    from wingxtra_pl.config import CameraConfig
+
+    camera = CameraConfig(kind="picamera2", source="0", width=1280, height=720)
+    with pytest.raises(ValueError, match="same aspect ratio"):
+        from_landmark(landmark_file(), camera)
