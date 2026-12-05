@@ -1,4 +1,4 @@
-# Unreleased
+# 1.0.0-rc.4 — camera and resolution pickers
 
 - Camera settings list detected USB and Pi cameras and their supported resolutions as optional dropdowns;
   manual source and size entry still work. Picamera2 is labelled "Raspberry Pi camera (CSI)".
