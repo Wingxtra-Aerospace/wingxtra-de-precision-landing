@@ -8,6 +8,11 @@ latency must be measured on the installed camera. No prerecorded-file source is 
 from __future__ import annotations
 
 from dataclasses import dataclass
+import errno
+import os
+from pathlib import Path
+import re
+import struct
 import threading
 import time
 
@@ -169,3 +174,85 @@ class Camera:
             )
         if self.shutdown_error:
             raise RuntimeError(self.shutdown_error)
+
+
+# V4L2 ioctls from linux/videodev2.h, used only to list cameras for the settings page.
+VIDIOC_QUERYCAP = 0x80685600
+VIDIOC_ENUM_FMT = 0xC0405602
+VIDIOC_ENUM_FRAMESIZES = 0xC02C564A
+V4L2_CAP_VIDEO_CAPTURE = 0x00000001
+V4L2_CAP_DEVICE_CAPS = 0x80000000
+V4L2_BUF_TYPE_VIDEO_CAPTURE = 1
+V4L2_FRMSIZE_TYPE_DISCRETE = 1
+
+
+def _ioctl(fd, request, buffer):
+    import fcntl  # POSIX only; camera listing runs on the Linux companion.
+
+    try:
+        fcntl.ioctl(fd, request, buffer)
+        return True
+    except OSError as exc:
+        if exc.errno in (errno.EINVAL, errno.ENOTTY):
+            return False
+        raise
+
+
+def _v4l2_sizes(fd):
+    sizes = set()
+    for fmt_index in range(32):
+        fmt = bytearray(struct.pack("II", fmt_index, V4L2_BUF_TYPE_VIDEO_CAPTURE) + bytes(56))
+        if not _ioctl(fd, VIDIOC_ENUM_FMT, fmt):
+            break
+        pixel_format = struct.unpack_from("I", fmt, 44)[0]
+        for size_index in range(64):
+            frame = bytearray(struct.pack("III", size_index, pixel_format, 0) + bytes(32))
+            if not _ioctl(fd, VIDIOC_ENUM_FRAMESIZES, frame):
+                break
+            kind, width, height = struct.unpack_from("III", frame, 8)
+            if kind != V4L2_FRMSIZE_TYPE_DISCRETE:
+                break
+            sizes.add((width, height))
+    return sorted(sizes)
+
+
+def list_v4l2_cameras(root="/dev"):
+    """Capture devices with their discrete frame sizes; codec and ISP nodes report no capture formats."""
+    cameras = []
+    devices = sorted(Path(root).glob("video[0-9]*"), key=lambda p: int(re.sub(r"\D", "", p.name)))
+    for path in devices:
+        try:
+            fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
+        except OSError:
+            continue
+        try:
+            cap = bytearray(104)
+            if not _ioctl(fd, VIDIOC_QUERYCAP, cap):
+                continue
+            caps, device_caps = struct.unpack_from("II", cap, 84)
+            if not (device_caps if caps & V4L2_CAP_DEVICE_CAPS else caps) & V4L2_CAP_VIDEO_CAPTURE:
+                continue
+            sizes = _v4l2_sizes(fd)
+            if sizes:
+                name = cap[16:48].split(b"\0", 1)[0].decode(errors="replace")
+                cameras.append({"source": str(path), "name": name, "sizes": sizes})
+        except OSError:
+            continue
+        finally:
+            os.close(fd)
+    return cameras
+
+
+def list_picamera2_cameras():
+    try:
+        from picamera2 import Picamera2  # Optional, never imported on other systems.
+    except ImportError:
+        return []
+    return [
+        {"source": str(index), "name": info.get("Model", f"Camera {index}"), "sizes": []}
+        for index, info in enumerate(Picamera2.global_camera_info())
+    ]
+
+
+def list_cameras():
+    return {"v4l2": list_v4l2_cameras(), "picamera2": list_picamera2_cameras()}

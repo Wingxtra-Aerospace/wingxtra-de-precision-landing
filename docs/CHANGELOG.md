@@ -1,3 +1,8 @@
+# Unreleased
+
+- Camera settings list detected USB and Pi cameras and their supported resolutions as optional dropdowns;
+  manual source and size entry still work. Picamera2 is labelled "Raspberry Pi camera (CSI)".
+
 # 1.0.0-rc.3 — camera sources, multi-layout targets and fixed/gimbal modes
 
 - One container serves Ethernet/RTSP, USB (V4L2) and Raspberry Pi CSI cameras (Picamera2), with capture-time

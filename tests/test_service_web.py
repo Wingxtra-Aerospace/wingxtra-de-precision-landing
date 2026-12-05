@@ -199,3 +199,17 @@ def test_malformed_board_and_oversized_api_request_are_rejected(tmp_path, board_
         assert (
             client.put("/api/board", headers=headers, content=b"x" * 1_000_001).status_code == 413
         )
+
+
+def test_camera_listing_without_devices(tmp_path, board_data, monkeypatch):
+    from wingxtra_pl import camera
+
+    assert camera.list_v4l2_cameras(tmp_path) == []
+    monkeypatch.setattr(
+        camera, "list_v4l2_cameras", lambda: [{"source": "/dev/video0", "name": "USB", "sizes": []}]
+    )
+    service = make_service(tmp_path, board_data)
+    with TestClient(create_app(tmp_path, service)) as client:
+        listed = client.get("/api/cameras").json()
+    assert listed["v4l2"][0]["source"] == "/dev/video0"
+    assert isinstance(listed["picamera2"], list)
