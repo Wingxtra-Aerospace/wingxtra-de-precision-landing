@@ -113,6 +113,98 @@ function applyCameraProfile() {
 }
 $("camera-profile").addEventListener("change", applyCameraProfile);
 $("camera-mode").addEventListener("change", toggleGimbalFields);
+// Offered when a camera reports no sizes (network streams, Pi cameras).
+const commonSizes = [
+  [640, 480],
+  [800, 600],
+  [1280, 720],
+  [1280, 960],
+  [1640, 1232],
+  [1920, 1080],
+  [2028, 1520],
+  [2592, 1944],
+  [3280, 2464],
+  [3840, 2160],
+];
+let detectedCameras = [];
+const cameraKey = (kind, source) => `${kind}:${source}`;
+const selectedCamera = () =>
+  detectedCameras.find(
+    (c) => cameraKey(c.kind, c.source) === $("camera-detected").value,
+  );
+function syncDetected() {
+  const key = cameraKey($("camera-kind").value, $("camera-source").value);
+  $("camera-detected").value = detectedCameras.some(
+    (c) => cameraKey(c.kind, c.source) === key,
+  )
+    ? key
+    : "";
+}
+function syncResolution() {
+  const current = `${$("camera-width").value}x${$("camera-height").value}`;
+  const options = [...$("camera-resolution").options].map((o) => o.value);
+  $("camera-resolution").value = options.includes(current) ? current : "";
+}
+function populateResolutions() {
+  const sizes = (
+    selectedCamera()?.sizes.length ? selectedCamera().sizes : commonSizes
+  ).filter(([w, h]) => w >= 320 && w <= 3840 && h >= 240 && h <= 2160);
+  $("camera-resolution").replaceChildren(
+    new Option("Custom size", ""),
+    ...sizes.map(([w, h]) => new Option(`${w} × ${h}`, `${w}x${h}`)),
+  );
+  syncResolution();
+}
+function populateDetected() {
+  $("camera-detected").replaceChildren(
+    new Option("Enter the source manually", ""),
+    ...detectedCameras.map(
+      (c) =>
+        new Option(
+          `${c.name} · ${c.kind === "picamera2" ? `Pi camera ${c.source}` : c.source}`,
+          cameraKey(c.kind, c.source),
+        ),
+    ),
+  );
+  syncDetected();
+  populateResolutions();
+}
+async function loadCameras() {
+  try {
+    const { v4l2, picamera2 } = await api("cameras");
+    detectedCameras = [
+      ...v4l2.map((c) => ({ ...c, kind: "v4l2" })),
+      ...picamera2.map((c) => ({ ...c, kind: "picamera2" })),
+    ];
+  } catch {
+    detectedCameras = [];
+  }
+  populateDetected();
+}
+$("camera-detected").addEventListener("change", () => {
+  const camera = selectedCamera();
+  if (camera) {
+    $("camera-kind").value = camera.kind;
+    $("camera-source").value = camera.source;
+  }
+  populateResolutions();
+});
+$("camera-resolution").addEventListener("change", () => {
+  const [width, height] = $("camera-resolution").value.split("x");
+  if (!height) return;
+  $("camera-width").value = width;
+  $("camera-height").value = height;
+});
+for (const id of ["camera-kind", "camera-source"])
+  $(id).addEventListener("input", () => {
+    syncDetected();
+    populateResolutions();
+  });
+for (const id of ["camera-width", "camera-height"])
+  $(id).addEventListener("input", syncResolution);
+document
+  .querySelector('[data-tab="camera"]')
+  .addEventListener("click", loadCameras);
 function populate() {
   const c = config.camera,
     g = config.gimbal,
@@ -155,6 +247,7 @@ function populate() {
   $("camera-to-gimbal").value = JSON.stringify(g.camera_to_gimbal, null, 2);
   $("quality-json").value = JSON.stringify(config.quality, null, 2);
   toggleGimbalFields();
+  populateDetected();
 }
 async function saveConfig(next) {
   config = await api("config", "PUT", next);
@@ -522,6 +615,7 @@ action(async () => {
   ]);
   populateProfileChoices();
   populate();
+  loadCameras();
   $("board-json").value = JSON.stringify(board, null, 2);
   poll();
 });

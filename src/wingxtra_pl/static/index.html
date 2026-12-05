@@ -154,13 +154,16 @@
               </select></label
             >
             <label
+              >Detected camera<select id="camera-detected">
+                <option value="">Enter the source manually</option>
+              </select></label
+            >
+            <label
               >Source type<select id="camera-kind">
                 <option value="rtsp">RTSP stream</option>
                 <option value="mjpeg">HTTP MJPEG stream</option>
                 <option value="v4l2">USB / V4L2 camera</option>
-                <option value="picamera2">
-                  Picamera2 · native installation
-                </option>
+                <option value="picamera2">Raspberry Pi camera (CSI)</option>
               </select></label
             >
             <label
@@ -180,6 +183,11 @@
                 required
                 maxlength="80"
             /></label>
+            <label
+              >Resolution<select id="camera-resolution">
+                <option value="">Custom size</option>
+              </select></label
+            >
             <label
               >Width, pixels<input
                 id="camera-width"
