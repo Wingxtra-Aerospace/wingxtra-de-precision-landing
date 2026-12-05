@@ -1,4 +1,18 @@
-# Unreleased — fixed/gimbal modes and QuadPlane applet
+# 1.0.0-rc.3 — camera sources, multi-layout targets and fixed/gimbal modes
+
+- One container serves Ethernet/RTSP, USB (V4L2) and Raspberry Pi CSI cameras (Picamera2), with capture-time
+  timestamps and the required device permissions (D13).
+- Multi-tag pose: one planar solve over all tags, dropping the worst whole tag until consistent, replacing
+  corner RANSAC that rejected good tags on tilted views (D12).
+- Detection downscales adaptively for large tags and refines corners at full resolution (D14).
+- Several board layouts at once with per-layout `target_num`; layout choice uses the well-resolved tag nearest
+  the image centre. Landmark-format board and camera-calibration imports (D15, D17).
+- Status suggests a `PLND_LAG`; optional board-derived `DISTANCE_SENSOR` for fixed cameras (D16).
+- Simulated-camera regressions from 0.3 to 12 m. The image now uses pip OpenCV 4.10 instead of Debian's 4.6,
+  which failed to decode large tags; corner refinement is sized to each tag (D17).
+
+## Fixed/gimbal modes and QuadPlane applet
+
 
 - Added editable connection presets for selected SIYI and XFRobot streams,
   explicit fixed/gimbal installation modes, and retained calibration binding to

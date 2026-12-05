@@ -143,6 +143,12 @@ Append dated entries; retain earlier results and decisions. Current task states 
 - Defect 3: the container and native installer switch to pip OpenCV 4.10.0.84, the newest wheel that runs on Debian's NumPy 1.24 needed by Picamera2.
 - Validation: CI builds both container images with pip OpenCV 4.10 and runs the full suite inside them; amd64 and arm64 pass at commit 95de166. Earlier, on the test Pi's arm64 image, pip OpenCV 4.10 imported alongside Debian NumPy 1.24 and Picamera2; locally (OpenCV 4.13) 45 vision and simulation tests pass; 3 simulation tests fail without the layout fix. Simulation only; no camera or flight evidence for the change.
 
+## 2026-12-05 — Release 1.0.0-rc.3
+
+- Bumped package, image labels and docs to 1.0.0-rc.3 and wrote its changelog entry (D12–D17 and the fixed/gimbal work since rc.2). D17 marked merged.
+- After #48 merged, the arm64 image from main captured 1280×720 frames from the bench C310 over V4L2 with OpenCV 4.10 inside the extension's container restrictions. Detection ran slowly on that Pi (CPU held at 600 MHz by under-voltage); OpenCV 4.10 measured about 45 % slower than 4.6 on the same frame there.
+- Remains a release candidate: no SITL, bench-landing or flight qualification.
+
 ## Entry template
 
 Copy for the next meaningful change:
