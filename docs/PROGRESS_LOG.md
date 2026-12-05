@@ -128,6 +128,13 @@ Append dated entries; retain earlier results and decisions. Current task states 
 - Limitations: no reference files are stored in the repository; no camera or flight evidence. F05 and V01–V03 unchanged.
 - Next: TIMESYNC timestamps and a board-derived DISTANCE_SENSOR.
 
+## 2026-12-05 — D16: PLND_LAG suggestion and board-derived DISTANCE_SENSOR
+
+- Checked ArduPilot master: `handle_landing_target` passes `time_usec` only to the jitter correction, and AC_PrecLand uses `PLND_LAG` for delay. TIMESYNC was therefore not implemented; the status now suggests a `PLND_LAG` from measured capture-to-send delay.
+- Added optional `output.distance_sensor` (default off, fixed camera): `DISTANCE_SENSOR` with orientation PITCH_270 from the ray–plane range to the board, sent on the same transport after each LANDING_TARGET.
+- Validation: unit tests for the packet fields, the level/tilted/steep board range and gimbal-mode exclusion; ruff clean. Full suite on Windows shows only the known Linux-only socket failures. No SITL, bench rangefinder or flight evidence yet.
+- Next: set `PLND_LAG` from the suggestion on the bench; SITL check of `RNGFND1_TYPE=10` with the board range.
+
 ## Entry template
 
 Copy for the next meaningful change:

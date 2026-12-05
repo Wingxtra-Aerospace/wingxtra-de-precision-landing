@@ -70,7 +70,7 @@
           </article>
           <article>
             <label>TARGET OUTPUT</label><strong id="packet-count">0</strong
-            ><small>LANDING_TARGET packets sent</small>
+            ><small id="plnd-lag">LANDING_TARGET packets sent</small>
           </article>
         </div>
         <div class="overview-grid">
@@ -533,6 +533,11 @@
                 min="5"
                 max="50"
                 required /></label
+            ><label
+              >Board range as DISTANCE_SENSOR (fixed camera)<select id="distance-sensor">
+                <option value="false">Off</option>
+                <option value="true">On — RNGFND1_TYPE=10</option>
+              </select></label
             ><label
               >Heartbeat timeout, seconds<input
                 id="heartbeat-timeout"
