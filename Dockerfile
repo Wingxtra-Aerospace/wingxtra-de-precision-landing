@@ -5,7 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 
     OPENCV_FFMPEG_CAPTURE_OPTIONS="rtsp_transport;tcp|fflags;nobuffer|flags;low_delay"
 ARG TARGETARCH
 # Picamera2/libcamera for Raspberry Pi cameras come only from the Raspberry Pi archive (arm64).
-ADD --checksum=sha256:76603890d82a492175caf17aba68dc73acb1189c9fd58ec0c19145dfa3866d56 \
+ADD --chmod=644 --checksum=sha256:76603890d82a492175caf17aba68dc73acb1189c9fd58ec0c19145dfa3866d56 \
     https://archive.raspberrypi.com/debian/raspberrypi.gpg.key /etc/apt/keyrings/raspberrypi.asc
 RUN if [ "$TARGETARCH" = arm64 ]; then \
         echo "deb [signed-by=/etc/apt/keyrings/raspberrypi.asc] http://archive.raspberrypi.com/debian bookworm main" \
