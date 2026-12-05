@@ -13,7 +13,7 @@ RUN if [ "$TARGETARCH" = arm64 ]; then \
         PICAMERA=python3-picamera2; \
     fi \
     && apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates python3 python3-venv python3-opencv $PICAMERA \
+    ca-certificates python3 python3-venv python3-numpy $PICAMERA \
     && rm -rf /var/lib/apt/lists/*
 
 FROM base AS builder
@@ -24,7 +24,7 @@ WORKDIR /build
 COPY pyproject.toml docker-constraints.txt ./
 COPY src ./src
 RUN python3 -m venv --system-site-packages /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir --constraint docker-constraints.txt . \
+    && /opt/venv/bin/pip install --no-cache-dir --constraint docker-constraints.txt . opencv-contrib-python-headless \
     && /opt/venv/bin/python -c "import cv2; import wingxtra_pl.main; assert hasattr(cv2, 'aruco')"
 
 FROM base AS runtime

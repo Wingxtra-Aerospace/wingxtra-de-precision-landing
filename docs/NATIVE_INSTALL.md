@@ -2,7 +2,7 @@
 
 The BlueOS container is the primary packaged deployment. A native installation is useful when Raspberry Pi's supported Picamera2 stack must own a CSI camera directly. Do not run both the native service and the extension against the same camera or MAVLink endpoint.
 
-Clone the candidate commit to `/opt/wingxtra-de-precision-landing`, inspect `scripts/install.sh`, then run it with sudo. It installs Debian OpenCV and a separate virtual environment, creates a `wingxtra-pl` service account with video/render group access, and installs a systemd service. It does not start target publishing. The provided NumPy constraint is for Debian Bookworm's OpenCV ABI; use the matching distribution on the native host.
+Clone the candidate commit to `/opt/wingxtra-de-precision-landing`, inspect `scripts/install.sh`, then run it with sudo. It installs pip OpenCV 4.10 on Debian's NumPy and a separate virtual environment, creates a `wingxtra-pl` service account with video/render group access, and installs a systemd service. It does not start target publishing. The provided NumPy constraint is for Debian Bookworm's OpenCV ABI; use the matching distribution on the native host.
 
 For CSI, install the Raspberry Pi distribution's `python3-picamera2` package. The generic Docker image does not contain this package. Set camera kind `picamera2`, source `0` (or the actual camera index). Picamera2's RGB888 format provides the BGR byte order expected by OpenCV. The implementation disables completed-request queuing; actual driver/exposure latency still needs measurement.
 
