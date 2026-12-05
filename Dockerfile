@@ -3,8 +3,17 @@ FROM debian:bookworm-slim AS base
 ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     PL_DATA_DIR=/data PL_WEB_PORT=8077 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
     OPENCV_FFMPEG_CAPTURE_OPTIONS="rtsp_transport;tcp|fflags;nobuffer|flags;low_delay"
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates python3 python3-venv python3-opencv \
+ARG TARGETARCH
+# Picamera2/libcamera for Raspberry Pi cameras come only from the Raspberry Pi archive (arm64).
+ADD --chmod=644 --checksum=sha256:76603890d82a492175caf17aba68dc73acb1189c9fd58ec0c19145dfa3866d56 \
+    https://archive.raspberrypi.com/debian/raspberrypi.gpg.key /etc/apt/keyrings/raspberrypi.asc
+RUN if [ "$TARGETARCH" = arm64 ]; then \
+        echo "deb [signed-by=/etc/apt/keyrings/raspberrypi.asc] http://archive.raspberrypi.com/debian bookworm main" \
+            > /etc/apt/sources.list.d/raspberrypi.list; \
+        PICAMERA=python3-picamera2; \
+    fi \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates python3 python3-venv python3-opencv $PICAMERA \
     && rm -rf /var/lib/apt/lists/*
 
 FROM base AS builder
@@ -36,7 +45,7 @@ LABEL version="1.0.0-rc.2" \
       company='{"name":"Wingxtra Aerospace Ltd.","about":"Multi-tag precision landing","email":"hello@wingxtra.com"}' \
       readme="https://raw.githubusercontent.com/Wingxtra-Aerospace/wingxtra-de-precision-landing/main/README.md" \
       links='{"github":"https://github.com/Wingxtra-Aerospace/wingxtra-de-precision-landing"}' \
-      permissions='{"ExposedPorts":{"8077/tcp":{}},"HostConfig":{"NetworkMode":"host","Binds":["/usr/blueos/extensions/wingxtra-precision-landing:/data"],"RestartPolicy":{"Name":"unless-stopped"},"CapDrop":["ALL"],"SecurityOpt":["no-new-privileges:true"],"CpuPeriod":100000,"CpuQuota":200000,"Memory":1073741824,"PidsLimit":256}}'
+      permissions='{"ExposedPorts":{"8077/tcp":{}},"HostConfig":{"NetworkMode":"host","Binds":["/usr/blueos/extensions/wingxtra-precision-landing:/data","/dev:/dev","/run/udev:/run/udev:ro"],"DeviceCgroupRules":["c 81:* rmw","c 237:* rmw","c 252:* rmw"],"RestartPolicy":{"Name":"unless-stopped"},"CapDrop":["ALL"],"SecurityOpt":["no-new-privileges:true"],"CpuPeriod":100000,"CpuQuota":200000,"Memory":1073741824,"PidsLimit":256}}'
 EXPOSE 8077
 HEALTHCHECK --interval=15s --timeout=3s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8077/health', timeout=2)" || exit 1

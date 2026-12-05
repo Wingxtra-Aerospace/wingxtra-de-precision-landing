@@ -102,6 +102,15 @@ Append dated entries; retain earlier results and decisions. Current task states 
 - Limitations: simulation and unit tests only. No camera, bench or flight evidence; F05 and V01–V03 are unchanged.
 - Next: camera sources for the Pi camera, USB and Ethernet gimbal cameras; TIMESYNC timestamps and a board-derived DISTANCE_SENSOR; then a recorded comparison against the Landmark system over the same board.
 
+## 2026-12-05 — D13/F05: one container for Ethernet, USB and Pi cameras
+
+- D13: the user wants Ethernet gimbal, USB and Raspberry Pi CSI cameras all supported. The code already had `rtsp`, `mjpeg`, `v4l2` and `picamera2` sources, but the container could open neither local kind: it had no camera device access and no Picamera2.
+- The arm64 image now installs `python3-picamera2` from the Raspberry Pi archive (key pinned by SHA-256). The extension binds `/dev` and `/run/udev` (read-only) and may use only character devices with majors 81 (video4linux), 237 (media) and 252 (DMA-heap), read from the FlightOS test Pi's kernel. Capabilities stay dropped.
+- Frames now carry their capture time where the driver provides it: Picamera2's `SensorTimestamp` (CLOCK_BOOTTIME) and V4L2's buffer timestamp (CLOCK_MONOTONIC). Stamps that are missing, in the future or more than 1 s old fall back to receipt time. Picamera2 auto-exposure prefers short exposures, as the reference system does.
+- Validation: on the test Pi (Raspberry Pi 4, Logitech C310), OpenCV's V4L2 buffer timestamps were on the same clock as `time.monotonic()`, and frames were already 70–107 ms old when returned. Previously that age was ignored. New `tests/test_camera.py` covers the timestamp mapping; vision and import tests pass. This PR's CI builds and tests the arm64 image with Picamera2.
+- Limitations: no CSI camera has been tested; the extension has not yet been run on the Pi with the new device rules. F05 commissioning and V01–V03 are unchanged.
+- Next: run the PR image on the test Pi with the C310, then a CSI camera; adaptive decimation; multiple layouts; TIMESYNC and DISTANCE_SENSOR.
+
 ## Entry template
 
 Copy for the next meaningful change:
