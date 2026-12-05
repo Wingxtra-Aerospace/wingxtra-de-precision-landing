@@ -15,6 +15,13 @@ class DetectorConfig:
     opencv_dictionary: str = "DICT_APRILTAG_36h11"
     min_tag_edge_px: float = 12
     max_reprojection_px: float = 3
+    # Downscale before detection while the largest visible tag keeps this many pixels per cell.
+    min_px_per_cell: float = 5
+    max_decimate: int = 4
+
+
+# A tag36h11 marker spans 8 cells: 6 data cells plus the black border.
+TAG_CELLS = 8
 
 
 class MultiTagPoseEstimator:
@@ -43,14 +50,52 @@ class MultiTagPoseEstimator:
             if hasattr(cv2.aruco, "ArucoDetector")
             else None
         )
+        self.decimate = 1
 
-    def detect(self, frame):
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) if frame.ndim == 3 else frame
+    def _detect_markers(self, gray):
         if self.detector is not None:
             corners, ids, _ = self.detector.detectMarkers(gray)
         else:
             corners, ids, _ = cv2.aruco.detectMarkers(gray, self.dictionary, parameters=self.params)
         return corners, ids
+
+    def detect(self, frame):
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) if frame.ndim == 3 else frame
+        d = self.decimate
+        if d == 1:
+            corners, ids = self._detect_markers(gray)
+        else:
+            small = cv2.resize(gray, None, fx=1 / d, fy=1 / d, interpolation=cv2.INTER_AREA)
+            corners, ids = self._detect_markers(small)
+            if ids is None:
+                # The large tag may have left the view; small tags need full resolution.
+                corners, ids = self._detect_markers(gray)
+            else:
+                corners = [self._refine(gray, np.asarray(c, np.float32) * d, d) for c in corners]
+        self._update_decimate(corners)
+        return corners, ids
+
+    @staticmethod
+    def _refine(gray, corners, d):
+        # Decimated corners are only as good as the downscaled pixel; refine on the full image.
+        points = corners.reshape(-1, 1, 2)
+        criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.01)
+        cv2.cornerSubPix(gray, points, (d + 1, d + 1), (-1, -1), criteria)
+        return points.reshape(1, 4, 2)
+
+    def _update_decimate(self, corners):
+        if not corners:
+            self.decimate = 1
+            return
+        largest_edge = max(
+            float(np.min(np.linalg.norm(p - np.roll(p, -1, axis=0), axis=1)))
+            for p in (np.asarray(c, np.float64).reshape(4, 2) for c in corners)
+        )
+        px_per_cell = largest_edge / TAG_CELLS
+        d = 1
+        while d * 2 <= self.cfg.max_decimate and px_per_cell / (d * 2) >= self.cfg.min_px_per_cell:
+            d *= 2
+        self.decimate = d
 
     def estimate(self, frame):
         return self.estimate_corners(*self.detect(frame))
