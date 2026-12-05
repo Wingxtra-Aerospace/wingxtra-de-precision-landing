@@ -139,6 +139,7 @@ function populate() {
     "target-system": o.target_system,
     "source-component": o.source_component,
     "send-hz": o.send_hz,
+    "distance-sensor": String(o.distance_sensor),
     "heartbeat-timeout": o.heartbeat_timeout_s,
     "databus-host": o.databus_host,
     "databus-port": o.databus_port,
@@ -200,6 +201,7 @@ $("connection-form").addEventListener("submit", (event) => {
       target_system: num("target-system"),
       source_component: num("source-component"),
       send_hz: num("send-hz"),
+      distance_sensor: $("distance-sensor").value === "true",
       heartbeat_timeout_s: num("heartbeat-timeout"),
       databus_host: $("databus-host").value,
       databus_port: num("databus-port"),
@@ -361,6 +363,12 @@ async function refresh() {
       : "No fresh autopilot heartbeat",
   );
   text("packet-count", s.sent_count);
+  text(
+    "plnd-lag",
+    s.suggested_plnd_lag_s !== null
+      ? `Set PLND_LAG to ${s.suggested_plnd_lag_s}`
+      : "LANDING_TARGET packets sent",
+  );
   text(
     "frame-age",
     s.camera.age_ms !== null ? `${Math.round(s.camera.age_ms)} MS` : "NO FRAME",

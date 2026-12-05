@@ -83,6 +83,24 @@ class LandingTargetEncoder:
             type=mavlink.LANDING_TARGET_TYPE_VISION_FIDUCIAL,
             position_valid=1,
         )
+        return self._pack(msg)
+
+    def encode_distance_sensor(self, distance_m: float, boot_ms: int, min_m: float, max_m: float):
+        if not min_m <= distance_m <= max_m:
+            raise ValueError("Board distance outside the rangefinder limits")
+        msg = mavlink.MAVLink_distance_sensor_message(
+            time_boot_ms=int(boot_ms) % 2**32,
+            min_distance=round(min_m * 100),
+            max_distance=round(max_m * 100),
+            current_distance=round(distance_m * 100),
+            type=mavlink.MAV_DISTANCE_SENSOR_UNKNOWN,
+            id=0,
+            orientation=mavlink.MAV_SENSOR_ROTATION_PITCH_270,
+            covariance=255,
+        )
+        return self._pack(msg)
+
+    def _pack(self, msg) -> bytes:
         packet = msg.pack(self.mav)
         self.mav.seq = (self.mav.seq + 1) % 256
         return packet

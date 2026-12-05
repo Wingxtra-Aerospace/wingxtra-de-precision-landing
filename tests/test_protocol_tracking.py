@@ -147,3 +147,46 @@ def test_target_reacquisition_resets_after_loss_and_rejects_bad_vectors():
     assert t.accept(p, [5, 0, 2], 2.1, 2.1, 6)
     for i, body in enumerate([[0, 0, -2], [float("nan"), 0, 2], [0, 0, 0]]):
         assert not t.accept(p, body, 3 + i * 0.05, 3 + i * 0.05, 7 + i)
+
+
+def test_distance_sensor_packet_points_down_in_centimetres():
+    m = mavlink.MAVLink(None).parse_buffer(
+        LandingTargetEncoder(7, 193).encode_distance_sensor(2.345, 1500, 0.1, 30)
+    )[0]
+    assert m.get_type() == "DISTANCE_SENSOR"
+    assert m.orientation == mavlink.MAV_SENSOR_ROTATION_PITCH_270
+    assert (m.current_distance, m.min_distance, m.max_distance, m.time_boot_ms) == (
+        235,
+        10,
+        3000,
+        1500,
+    )
+    with pytest.raises(ValueError):
+        LandingTargetEncoder().encode_distance_sensor(40, 0, 0.1, 30)
+
+
+def test_board_range_is_along_body_down_and_fixed_camera_only():
+    from types import SimpleNamespace
+
+    from wingxtra_pl.config import Config
+    from wingxtra_pl.service import LandingService
+
+    owner = SimpleNamespace(config=Config())
+    board_range = LandingService._board_range
+    level = {"rvec": np.zeros(3), "tvec": np.array([0.4, -0.3, 3.0])}
+    assert board_range(owner, level) == pytest.approx(3.0)
+    # Board tilted 30° about the camera x axis, centred 1 m off-axis: the down ray meets the plane elsewhere.
+    tilted = {"rvec": np.array([np.radians(30), 0, 0]), "tvec": np.array([0, 1.0, 3.0])}
+    n = np.array([0, -np.sin(np.radians(30)), np.cos(np.radians(30))])
+    expected = n @ tilted["tvec"] / n[2]
+    mount = np.asarray(owner.config.mount.camera_to_body)
+    assert np.allclose(mount @ [0, 0, 1], [0, 0, 1])
+    assert board_range(owner, tilted) == pytest.approx(expected)
+    assert (
+        board_range(
+            owner, {"rvec": np.array([np.radians(70), 0, 0]), "tvec": np.array([0, 0, 3.0])}
+        )
+        is None
+    )
+    owner.config.camera.mode = "gimbal"
+    assert board_range(owner, level) is None

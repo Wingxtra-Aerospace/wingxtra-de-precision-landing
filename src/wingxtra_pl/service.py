@@ -67,6 +67,7 @@ class LandingService:
         )
         self.last_sequence = -1
         self.last_sent = 0.0
+        self.send_ages = deque(maxlen=100)
         self.last_tick = time.monotonic()
         self.last_measurement = None
         self.last_gimbal = None
@@ -204,6 +205,34 @@ class LandingService:
             "time_alignment": "kernel-receive-to-frame-receipt",
         }
         return body, None
+
+    def _board_range(self, pose):
+        """Distance along the aircraft's down axis to the board plane, for a fixed camera."""
+        if self.config.camera.mode != "fixed":
+            return None
+        mount = np.asarray(self.config.mount.camera_to_body)
+        normal = mount @ cv2.Rodrigues(pose["rvec"])[0][:, 2]
+        point = mount @ pose["tvec"]
+        # A board steeper than 60° to the down axis gives no meaningful range.
+        if abs(normal[2]) < 0.5:
+            return None
+        distance = float(normal @ point / normal[2])
+        q = self.config.quality
+        return distance if q.min_distance_m <= distance <= q.max_distance_m else None
+
+    def _send(self, packet, now):
+        if self.config.output.mode == "droneengage_databus":
+            if self.databus is None:
+                raise RuntimeError("Configured DataBus transport is unavailable")
+            self.databus.send_landing_target(packet)
+            return True
+        return self.link.send(packet, now)
+
+    def plnd_lag_s(self):
+        """Suggested PLND_LAG: median capture-to-send delay, within ArduPilot's 0.02–0.25 s."""
+        if len(self.send_ages) < 10:
+            return None
+        return round(min(max(float(np.median(self.send_ages)), 0.02), 0.25), 3)
 
     def _setup_lock_reason(self):
         if self.mode == "publish":
@@ -390,16 +419,25 @@ class LandingService:
                 reason = "Waiting for flight-controller heartbeat"
             elif now - self.last_sent >= 1 / self.config.output.send_hz:
                 packet = self.encoder.encode(body, frame.unix_us, pose["target_num"])
-                if self.config.output.mode == "droneengage_databus":
-                    if self.databus is None:
-                        raise RuntimeError("Configured DataBus transport is unavailable")
-                    self.databus.send_landing_target(packet)
-                    sent = True
-                else:
-                    sent = self.link.send(packet, now)
+                sent = self._send(packet, now)
                 if sent:
                     self.last_sent = now
                     self.sent_count += 1
+                    self.send_ages.append(now - frame.monotonic)
+                    board_range = (
+                        self._board_range(pose) if self.config.output.distance_sensor else None
+                    )
+                    if board_range is not None:
+                        q = self.config.quality
+                        self._send(
+                            self.encoder.encode_distance_sensor(
+                                board_range,
+                                (frame.monotonic - self.started_time) * 1000,
+                                q.min_distance_m,
+                                q.max_distance_m,
+                            ),
+                            now,
+                        )
         self.last_measurement = {
             "sequence": frame.sequence,
             "capture_unix_us": frame.unix_us,
@@ -498,6 +536,7 @@ class LandingService:
                 "measurement": measurement,
                 "tracking_reason": self.tracker.reason,
                 "sent_count": self.sent_count,
+                "suggested_plnd_lag_s": self.plnd_lag_s(),
                 "processed_count": self.processed_count,
                 "uptime_s": round(now - self.started_time, 1),
                 "events": list(self.events)[-15:],

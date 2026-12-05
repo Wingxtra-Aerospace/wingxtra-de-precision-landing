@@ -95,6 +95,10 @@ For the supported ArduCopter companion backend, enable `PLND_ENABLED=1` and sele
 
 The service already applies the complete camera-to-BODY_FRD rotation. Keep `PLND_YAW_ALIGN=0` and the downward/default `PLND_ORIENT=25` where that parameter is exposed by the installed firmware; an additional rotation would rotate the vector twice. Enter the physical camera lever arm in `PLND_CAM_POS_X/Y/Z`. Review the installed firmware's estimator, latency, acquisition, loss/retry and descent behavior. Verify these meanings on the exact firmware and follow [COMMISSIONING.md](COMMISSIONING.md) before operational flight or enabling publish-on-restart.
 
+**Latency:** after publishing for a few seconds, the status shows `suggested_plnd_lag_s`, the median delay from frame capture to sending. Set `PLND_LAG` to it. ArduPilot corrects delay with this parameter rather than the message timestamp, so the extension does not use MAVLink TIMESYNC.
+
+**Board range (optional):** with a fixed camera, `output.distance_sensor: true` also sends `DISTANCE_SENSOR` facing down, the distance along the aircraft's down axis to the board plane. To use it set `RNGFND1_TYPE=10` (MAVLink) and `RNGFND1_ORIENT=25`, with `RNGFND1_MIN`/`MAX` matching the quality distance limits. It only exists while the board is seen, so do not enable it alongside a real downward rangefinder, and verify the hand-over to the barometer on loss in SITL first.
+
 **QuadPlane:** receiving this sensor's MAVLink message does not by itself
 enable landing corrections. Use the versioned
 [Wingxtra applet](../applets/README.md), not a second precision-landing applet,
