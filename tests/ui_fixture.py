@@ -46,7 +46,7 @@ class SyntheticCamera:
 
 service = LandingService(data, camera_factory=SyntheticCamera)
 service.output_inhibited = True
-image = render_board(service.layout, k, r=[np.pi - 0.08, 0.03, 0.02], t=[0, 0, 0.9])
+image = render_board(service.layouts[0], k, r=[np.pi - 0.08, 0.03, 0.02], t=[0, 0, 0.9])
 cv2.putText(
     image,
     "SYNTHETIC TEST IMAGE - MAVLINK OUTPUT DISABLED",
