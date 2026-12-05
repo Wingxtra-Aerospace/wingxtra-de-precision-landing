@@ -2,7 +2,12 @@
   "ExposedPorts": {"8077/tcp": {}},
   "HostConfig": {
     "NetworkMode": "host",
-    "Binds": ["/usr/blueos/extensions/wingxtra-precision-landing:/data"],
+    "Binds": [
+      "/usr/blueos/extensions/wingxtra-precision-landing:/data",
+      "/dev:/dev",
+      "/run/udev:/run/udev:ro"
+    ],
+    "DeviceCgroupRules": ["c 81:* rmw", "c 237:* rmw", "c 252:* rmw"],
     "RestartPolicy": {"Name": "unless-stopped"},
     "CapDrop": ["ALL"],
     "SecurityOpt": ["no-new-privileges:true"],

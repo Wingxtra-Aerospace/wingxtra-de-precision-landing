@@ -1,7 +1,8 @@
 """Continuously drain the source into a single latest-frame slot.
 
-Network timestamps measure local decode receipt, not exposure time. Transport latency
-must be measured on the installed camera. No prerecorded-file source is accepted.
+Picamera2 frames carry the sensor's exposure timestamp and USB frames the kernel buffer
+timestamp. Network timestamps measure local decode receipt, not exposure time; transport
+latency must be measured on the installed camera. No prerecorded-file source is accepted.
 """
 
 from __future__ import annotations
@@ -22,6 +23,18 @@ class Frame:
     sequence: int
     monotonic: float
     unix_us: int
+
+
+# libcamera stamps sensor frames with CLOCK_BOOTTIME; V4L2 buffers with CLOCK_MONOTONIC.
+MAX_TIMESTAMP_AGE_S = 1.0
+
+
+def capture_time(stamp_s, clock_now_s, received):
+    """Map a driver timestamp onto time.monotonic(), or fall back to receipt time."""
+    age = clock_now_s - stamp_s
+    if stamp_s > 0 and 0 <= age <= MAX_TIMESTAMP_AGE_S:
+        return received - age
+    return received
 
 
 class Camera:
@@ -50,11 +63,18 @@ class Camera:
                 if c.kind == "picamera2":
                     from picamera2 import Picamera2  # Optional, never imported on other systems.
 
+                    from libcamera import controls
+
                     picam = Picamera2(int(c.source))
                     picam.configure(
                         picam.create_video_configuration(
                             main={"format": "RGB888", "size": (c.width, c.height)},
-                            controls={"FrameRate": c.fps},
+                            controls={
+                                "FrameRate": c.fps,
+                                # Short exposures limit motion blur on small tags during descent.
+                                "AeExposureMode": controls.AeExposureModeEnum.Short,
+                                "AeConstraintMode": controls.AeConstraintModeEnum.Highlight,
+                            },
                             buffer_count=2,
                             queue=False,
                         )
@@ -84,11 +104,22 @@ class Camera:
                     )
                 while not self.stop_event.is_set():
                     if picam is not None:
-                        frame = picam.capture_array()
+                        request = picam.capture_request()
+                        try:
+                            frame = request.make_array("main")
+                            exposed_ns = request.get_metadata().get("SensorTimestamp", 0)
+                        finally:
+                            request.release()
+                        received = time.monotonic()
+                        boottime = time.clock_gettime(time.CLOCK_BOOTTIME)
+                        captured = capture_time(exposed_ns / 1e9, boottime, received)
                         ok = frame is not None
                     else:
                         ok, frame = capture.read()
-                    received = time.monotonic()
+                        received = captured = time.monotonic()
+                        if c.kind == "v4l2":
+                            buffer_ms = capture.get(cv2.CAP_PROP_POS_MSEC)
+                            captured = capture_time(buffer_ms / 1000, received, received)
                     if not ok or frame is None:
                         raise RuntimeError("Camera stopped delivering frames")
                     if frame.shape[:2] != (c.height, c.width):
@@ -100,7 +131,8 @@ class Camera:
                     with self.lock:
                         if self.stop_event.is_set():
                             break
-                        self.latest = Frame(frame, sequence, received, time.time_ns() // 1000)
+                        unix_us = time.time_ns() // 1000 - round((received - captured) * 1e6)
+                        self.latest = Frame(frame, sequence, captured, unix_us)
                         self.error = None
             except Exception as exc:
                 # OpenCV exceptions may include the source URL (and credentials).

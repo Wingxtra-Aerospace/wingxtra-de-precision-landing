@@ -44,16 +44,18 @@ The interface is intended for the trusted BlueOS vehicle network. It has no publ
 
 ## 3. Give the camera one owner
 
-Preferred setup: one camera service owns the device and provides a low-latency local stream. Configure this extension to consume that stream. Calibration and landing use the identical stream, resolution, fixed focus and lens settings.
+Each camera has exactly one owner. Either this extension opens the camera directly (USB or Raspberry Pi camera), or another service owns it and this extension consumes its stream (Ethernet gimbal cameras, shared cameras). Calibration and landing use the identical source, resolution, fixed focus and lens settings.
+
+The extension can open local cameras itself: it binds `/dev` and `/run/udev` (read-only) but may only use video4linux (major 81), media controller (237) and DMA-heap (252) character devices. All capabilities stay dropped. The media and DMA-heap majors are the Raspberry Pi kernel's current values and are assigned dynamically; if a kernel changes them, the Pi camera fails to open with a clear error and the rules need updating.
 
 - **RTSP:** set `rtsp` and the actual stream URL, e.g. `rtsp://127.0.0.1:8554/landing`. That example is not a stream automatically created by BlueOS. The container requests TCP transport and low-buffer decoding.
 - **HTTP MJPEG:** set `mjpeg` and an actual continuous MJPEG stream URL. A JPEG snapshot URL is not sufficient.
-- **USB:** make this extension the sole camera owner and add only the selected device mapping, e.g. `HostConfig.Devices = [{"PathOnHost":"/dev/video0","PathInContainer":"/dev/video0","CgroupPermissions":"rw"}]`. Choose `v4l2`, source `/dev/video0`. A reconnect that changes the device path needs setup correction; stable device identity is part of commissioning.
-- **Raspberry Pi CSI:** use a compatible host camera/video service that exposes RTSP or MJPEG and calibrate that delivered stream. Native Picamera2 operation is documented separately. Do not select Picamera2 in the generic container or map broad host libraries into it to make an untested camera stack work.
+- **USB:** choose `v4l2`, source `/dev/videoN`. No other service (for example the BlueOS video manager) may stream the same device. Frames are timed from the kernel's capture-buffer timestamp. A reconnect that changes the device path needs setup correction; stable device identity is part of commissioning.
+- **Raspberry Pi CSI:** choose `picamera2`, source `0` for the first camera. The arm64 image carries Picamera2/libcamera from the Raspberry Pi archive. Frames are timed from the sensor's exposure timestamp, and auto-exposure prefers short exposures to limit motion blur. Not yet bench-tested with a CSI camera; commission it before flight.
 
 Set the camera identity, fixed focus profile, delivered width and height in **Camera & mount**. Frames with a different resolution are rejected; the detector never silently rescales intrinsics. Preview is resized only for display.
 
-Network image timestamps are local decode receipt times. They cannot reveal camera-side buffering, a frozen image repeatedly encoded as new frames, or hidden stream delay. Measure end-to-end exposure-to-output latency on the actual camera and verify the installed video pipeline under load.
+Network image timestamps are local decode receipt times; only USB and Pi camera frames carry a capture timestamp. They cannot reveal camera-side buffering, a frozen image repeatedly encoded as new frames, or hidden stream delay. Measure end-to-end exposure-to-output latency on the actual camera and verify the installed video pipeline under load.
 
 ## 4. Add the MAVLink endpoint
 
