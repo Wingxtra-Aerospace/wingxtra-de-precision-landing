@@ -1,6 +1,6 @@
 # Commissioning and validation record
 
-Release candidate 1.0.0-rc.2 must be commissioned on each aircraft/camera installation. The code is packaged and software-tested; no aircraft flight-validation result is supplied. Record exact versions and objective results instead of marking the whole system flight-ready from a successful preview.
+Release candidate 1.0.0-rc.3 must be commissioned on each aircraft/camera installation. The code is packaged and software-tested; no aircraft flight-validation result is supplied. Record exact versions and objective results instead of marking the whole system flight-ready from a successful preview.
 
 ## Record before testing
 
