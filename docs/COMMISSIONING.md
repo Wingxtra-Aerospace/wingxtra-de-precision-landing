@@ -32,7 +32,7 @@ Define measurable limits **before** flight: maximum horizontal error, distance e
 
 The automated suite covers rendered multiple-tag images (including the supplied original board), common-origin estimation from one tag, outlier rejection, malformed layouts, synthetic calibration recovery, duplicate calibration views, bad calibration imports, packet decoding and sequence wrap, UDP heartbeat source/expiry, DataBus framing, stale/duplicate/lost target rejection, API guards, calibration binding/persistence, relative-path hosting and a complete vision-to-UDP pipeline.
 
-CI additionally tests the Debian/OpenCV container on native AMD64 and ARM64 and checks startup, health and BlueOS registration before exporting/pushing an image. Read the actual workflow result for the commit being installed. Pending CI, live camera, FC integration, timing and flight checks must remain explicitly pending in the aircraft record.
+CI additionally tests the Debian container on native AMD64 and ARM64 and checks startup, health and BlueOS registration before exporting/pushing an image. Read the actual workflow result for the commit being installed. Pending CI, live camera, FC integration, timing and flight checks must remain explicitly pending in the aircraft record.
 
 The rc.2 regressions additionally cover delayed/queued heartbeats, pending arming during setup and calibration, stale disarmed state, camera shutdown/cleanup failure, DataBus initialization failure, malformed numeric corner input, and actual exported SVG decoding. Repeat those loss/latency conditions on the installed hardware. See [the second-review record](SECOND_REVIEW.md).
 

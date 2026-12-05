@@ -135,11 +135,13 @@ Append dated entries; retain earlier results and decisions. Current task states 
 - Validation: unit tests for the packet fields, the level/tilted/steep board range and gimbal-mode exclusion; ruff clean. Full suite on Windows shows only the known Linux-only socket failures. No SITL, bench rangefinder or flight evidence yet.
 - Next: set `PLND_LAG` from the suggestion on the bench; SITL check of `RNGFND1_TYPE=10` with the board range.
 
-## 2026-12-05 — D17/T02: simulated-camera regressions and layout choice fix
+## 2026-12-05 — D17/T02: simulated-camera regressions, layout choice, corner refinement and OpenCV
 
 - Added `tests/test_simulation.py`: an A4 multi-size sheet centred in a four-tag 0.7 m ground pad, rendered supersampled with blur and sensor noise at 1280×960, from 0.3 to 12 m, level and 8° tilted with offset. Checks lateral error ≤ 1 % of height + 5 mm, height error ≤ 2 % + 5 mm, reprojection RMS, the chosen layout and the encoded LANDING_TARGET angles and distance.
-- The sweep exposed a defect: between 4 and 8 m the nearest-centre layout rule solved the small sheet tag (about 20 px) instead of the ground pad, with 14 cm height error at 6 m. Layout choice now only considers well-resolved tags (D17); the error at 6 m falls to about 2 mm.
-- Validation: 26 simulation tests pass with the fix and 3 fail without it; vision tests unchanged and passing; ruff clean. Simulation only; no camera or flight evidence.
+- Defect 1: between 4 and 8 m the nearest-centre layout rule solved the small sheet tag instead of the ground pad (14 cm height error at 6 m). Layout choice now only considers well-resolved tags; about 2 mm at 6 m.
+- Defect 2 (found when CI ran the suite inside the container): Debian's OpenCV 4.6 failed 12 of 26 cases. It detected the 70 cm tags' outlines but rejected them at full resolution (no pad tag at 4 m, nothing at 0.3 m), and its fixed 5 px refinement window moved small-tag corners up to 2 px. Refinement is now done by the service with a window sized to the tag cells.
+- Defect 3: the container and native installer switch to pip OpenCV 4.10.0.84, the newest wheel that runs on Debian's NumPy 1.24 needed by Picamera2.
+- Validation: on the test Pi, inside the arm64 image with pip OpenCV 4.10 and Debian NumPy 1.24, Picamera2 imports and all simulation and vision tests pass; locally (OpenCV 4.13) 45 vision and simulation tests pass; 3 simulation tests fail without the layout fix. Simulation only; no camera or flight evidence for the change.
 
 ## Entry template
 

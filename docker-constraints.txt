@@ -1,5 +1,7 @@
-# Keep Debian's architecture-native NumPy ABI for its OpenCV 4.6 package.
+# Keep Debian's NumPy for Picamera2. OpenCV 4.10 is the newest wheel that runs on NumPy 1.x;
+# Debian's OpenCV 4.6 fails to decode large AprilTags at full resolution (decision D17).
 numpy==1.24.2
+opencv-contrib-python-headless==4.10.0.84
 annotated-doc==0.0.5
 annotated-types==0.8.0
 anyio==4.15.1

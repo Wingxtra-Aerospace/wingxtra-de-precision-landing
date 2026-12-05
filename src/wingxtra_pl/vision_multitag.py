@@ -44,13 +44,15 @@ class MultiTagPoseEstimator:
         self.K = np.asarray(camera_matrix, dtype=np.float64)
         self.dist = np.asarray(dist_coeffs, dtype=np.float64)
         self.dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
-        # Debian Bookworm OpenCV 4.6 and pip OpenCV >=4.7 both supported.
+        # Both the OpenCV <4.7 and >=4.7 ArUco APIs are supported.
         self.params = (
             cv2.aruco.DetectorParameters()
             if hasattr(cv2.aruco, "ArucoDetector")
             else cv2.aruco.DetectorParameters_create()
         )
-        self.params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+        # Corners are refined here instead: OpenCV 4.6 uses a fixed 5 px window, which drags the
+        # corners of small tags towards their inner cells.
+        self.params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_NONE
         self.detector = (
             cv2.aruco.ArucoDetector(self.dictionary, self.params)
             if hasattr(cv2.aruco, "ArucoDetector")
@@ -65,29 +67,36 @@ class MultiTagPoseEstimator:
             corners, ids, _ = cv2.aruco.detectMarkers(gray, self.dictionary, parameters=self.params)
         return corners, ids
 
+    def _detect_at(self, gray, d):
+        small = (
+            gray
+            if d == 1
+            else cv2.resize(gray, None, fx=1 / d, fy=1 / d, interpolation=cv2.INTER_AREA)
+        )
+        corners, ids = self._detect_markers(small)
+        # Area downscaling maps pixel centres as x_full = (x_small + 0.5) * d - 0.5.
+        corners = [self._refine(gray, (np.asarray(c, np.float32) + 0.5) * d - 0.5) for c in corners]
+        return list(corners), [] if ids is None else [int(i) for i in np.asarray(ids).flatten()]
+
     def detect(self, frame):
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) if frame.ndim == 3 else frame
-        d = self.decimate
-        if d == 1:
-            corners, ids = self._detect_markers(gray)
-        else:
-            small = cv2.resize(gray, None, fx=1 / d, fy=1 / d, interpolation=cv2.INTER_AREA)
-            corners, ids = self._detect_markers(small)
-            if ids is None:
-                # The large tag may have left the view; small tags need full resolution.
-                corners, ids = self._detect_markers(gray)
-            else:
-                corners = [self._refine(gray, np.asarray(c, np.float32) * d, d) for c in corners]
+        corners, ids = self._detect_at(gray, self.decimate)
+        if not ids and self.decimate > 1:
+            # The large tag may have left the view; small tags need full resolution.
+            corners, ids = self._detect_at(gray, 1)
         self._update_decimate(corners)
-        return corners, ids
+        return corners, np.array(ids).reshape(-1, 1) if ids else None
 
     @staticmethod
-    def _refine(gray, corners, d):
-        # Decimated corners are only as good as the downscaled pixel; refine on the full image.
-        points = corners.reshape(-1, 1, 2)
+    def _refine(gray, corners):
+        # A window wider than one cell converges on inner cell corners instead of the tag outline.
+        half = int(np.clip(_min_edge(corners.reshape(4, 2)) / TAG_CELLS * 0.4, 1, 5))
+        points = corners.reshape(-1, 1, 2).astype(np.float32)
         criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.01)
-        cv2.cornerSubPix(gray, points, (d + 1, d + 1), (-1, -1), criteria)
-        return points.reshape(1, 4, 2)
+        cv2.cornerSubPix(gray, points, (half, half), (-1, -1), criteria)
+        # Refinement that wanders off the outline is discarded.
+        moved = np.linalg.norm(points.reshape(4, 2) - corners.reshape(4, 2), axis=1).max()
+        return (points if moved <= half + 1 else corners.reshape(-1, 1, 2)).reshape(1, 4, 2)
 
     def _update_decimate(self, corners):
         if not corners:
