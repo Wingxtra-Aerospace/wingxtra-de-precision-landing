@@ -86,6 +86,13 @@ Append dated entries; retain earlier results and decisions. Current task states 
 - Validation: workflow diff reviewed; the tag path is exercised only when `v1.0.0-rc.2` is pushed after merge. No runtime, flight setting or test behaviour changed.
 - Next: merge, push `v1.0.0-rc.2`, confirm the `1.0.0-rc.2` tag and digest in GHCR, then reference it from the FlightOS-Extensions manifest. Installation through the store is not commissioning (F05) or flight qualification.
 
+## 2026-12-05 — L05: tag builds check the image version labels
+
+- L05 publishing worked for `1.0.0-rc.2`: tag run 47048780835 published `1.0.0-rc.2` (`sha256:eeb0c565…7da07`) and FlightOS-Extensions `22368a8` lists it.
+- The `version` and `org.opencontainers.image.version` labels are written by hand in the Dockerfile, while the store version comes from the git tag. A tag pushed without updating them would be listed as the new version but report the old one on vehicles. Tag builds now run `tools/check_version_labels.sh` after building each architecture and fail before anything is pushed when either label differs from the tag without its `v`.
+- Validation: the script passed against the published `1.0.0-rc.2` image with `1.0.0-rc.2` and failed (exit 1, both labels reported) with `1.0.0`. The workflow step runs only for tag builds, so this PR's CI does not exercise it; the next `v*` tag does. No runtime, flight setting or test behaviour changed.
+- Next: merge. Before the next release tag, update both Dockerfile labels (and `pyproject.toml`) to the new version.
+
 ## Entry template
 
 Copy for the next meaningful change:

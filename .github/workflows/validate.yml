@@ -73,6 +73,12 @@ jobs:
           load: true
           tags: wingxtra-pl:${{ matrix.arch }}
           cache-from: type=gha,scope=${{ matrix.arch }}
+      - name: Check the version labels match the release tag
+        # The labels are written by hand in the Dockerfile; the store would list the tag while vehicles show the label
+        if: github.ref_type == 'tag'
+        env:
+          IMAGE: wingxtra-pl:${{ matrix.arch }}
+        run: tools/check_version_labels.sh "$IMAGE" "${GITHUB_REF_NAME#v}"
       - name: Exercise container startup and health
         run: |
           docker run -d --name landing-test --network host --cap-drop ALL --security-opt no-new-privileges:true --cpus 2 --memory 1g --pids-limit 256 --volume "$RUNNER_TEMP/landing-data:/data" wingxtra-pl:${{ matrix.arch }}
