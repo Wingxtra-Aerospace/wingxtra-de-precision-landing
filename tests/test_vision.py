@@ -108,3 +108,23 @@ def test_tilted_multi_size_board_keeps_every_consistent_tag(intrinsics, height):
     assert pose is not None
     assert set(pose["used_ids"]) == set(layout.markers)
     assert np.allclose(pose["tvec"], t, atol=0.01 * height)
+
+
+def test_large_tags_decimate_detection_without_losing_accuracy(layout, intrinsics):
+    e = estimator(layout, intrinsics)
+    image = render_board(layout, intrinsics, t=[0.05, -0.04, 0.45])
+    first = e.estimate(image)
+    assert e.decimate > 1
+    second = e.estimate(image)
+    assert second is not None
+    assert set(second["used_ids"]) == set(first["used_ids"])
+    assert np.allclose(second["tvec"], first["tvec"], atol=0.002)
+
+
+def test_decimated_frame_that_misses_every_tag_retries_at_full_resolution(layout, intrinsics):
+    e = estimator(layout, intrinsics)
+    e.decimate = 4
+    # At 6 m the tags are too small for a quarter-size image but readable at full size.
+    pose = e.estimate(render_board(layout, intrinsics, t=[0.05, -0.04, 6.0]))
+    assert pose is not None
+    assert e.decimate == 1

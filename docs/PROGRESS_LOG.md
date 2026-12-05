@@ -111,6 +111,14 @@ Append dated entries; retain earlier results and decisions. Current task states 
 - Limitations: no CSI camera has been tested; the extension has not yet been run on the Pi with the new device rules. F05 commissioning and V01–V03 are unchanged.
 - Next: run the PR image on the test Pi with the C310, then a CSI camera; adaptive decimation; multiple layouts; TIMESYNC and DISTANCE_SENSOR.
 
+## 2026-12-05 — D13 bench check, D14: adaptive detection scale
+
+- D13 (PR #43) merged. Its `main` image ran on the test Pi with exactly its label permissions (capabilities dropped; video, media and DMA-heap devices only) and opened the Logitech C310 through `v4l2`: 640×480 frames, preview served, measurements logged with capture-time ages of 73–85 ms, and the expected "Calibrate this camera" state. The C310 ran at about 7 fps in room light (long auto-exposure). No CSI camera was available.
+- D14: detection now downscales 2× or 4× while the largest visible tag keeps at least 5 px per tag cell and refines corners at full resolution; a downscaled frame with no detection is retried at full resolution in the same frame.
+- Validation (A4 one-sheet multi-size board rendered with the reference camera's intrinsics, 1280×960, desktop CPU): detection time fell from about 9–11 ms to 1.4–2.2 ms between 0.3 m and 2 m. Lateral error stayed under 0.2 cm and height error within 1.4 cm there. From 3 m up it stays at full resolution with unchanged results. Following the smallest tag instead only downscaled at 0.3 m. New tests cover engagement with unchanged pose, and the same-frame fallback (fails if the fallback is removed).
+- Limitations: timings are desktop simulation; Pi CPU timing and real-camera behaviour are not yet measured. F05 and V01–V03 unchanged.
+- Next: multiple layouts and Landmark file imports; TIMESYNC and DISTANCE_SENSOR.
+
 ## Entry template
 
 Copy for the next meaningful change:
