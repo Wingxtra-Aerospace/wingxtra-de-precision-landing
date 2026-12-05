@@ -16,7 +16,7 @@ from .calibration import Calibration, CalibrationSession
 from .camera import Camera
 from .config import Config
 from .gimbal import target_in_body
-from .landing_target_layout import LandingTargetLayout
+from .landing_target_layout import parse_layouts
 from .mavlink_out.databus_internal_mavlink import DroneEngageDatabusInternalMavlinkOut
 from .mavlink_out.udp import LandingTargetEncoder, RouterLink
 from .storage import atomic_json
@@ -54,7 +54,7 @@ class LandingService:
             default = Path(__file__).parent / "defaults" / "landing-target.json"
             atomic_json(board_path, json.loads(default.read_text()))
         self.board_data = json.loads(board_path.read_text())
-        self.layout = LandingTargetLayout.from_dict(self.board_data)
+        self.layouts = parse_layouts(self.board_data)
         calibration_path = self.data / "camera.json"
         if calibration_path.exists():
             try:
@@ -77,6 +77,9 @@ class LandingService:
         self.started_time = time.monotonic()
         self._refresh_estimator()
 
+    def board_ids(self):
+        return [mid for layout in self.layouts for mid in layout.markers]
+
     def _load_config(self):
         path = self.data / "config.json"
         if path.exists():
@@ -98,7 +101,7 @@ class LandingService:
                 DetectorConfig(
                     min_tag_edge_px=q.min_tag_edge_px, max_reprojection_px=q.max_reprojection_px
                 ),
-                self.layout,
+                self.layouts,
                 np.array(self.calibration.camera_matrix),
                 np.array(self.calibration.distortion_coefficients),
             )
@@ -299,14 +302,14 @@ class LandingService:
             return config.model_dump()
 
     def update_board(self, data):
-        layout = LandingTargetLayout.from_dict(data)
+        layouts = parse_layouts(data)
         with self.lock:
             self.assert_editable()
             atomic_json(self.data / "landing-target.json", data)
-            self.board_data, self.layout = data, layout
+            self.board_data, self.layouts = data, layouts
             self.tracker.reset()
             self._refresh_estimator()
-            self.event("board_saved", tags=list(layout.markers))
+            self.event("board_saved", tags=self.board_ids())
 
     def calibration_start(self, columns=9, rows=6, square_m=0.0245):
         with self.lock:
@@ -386,7 +389,7 @@ class LandingService:
             if not self.link or not self.link.fresh(now):
                 reason = "Waiting for flight-controller heartbeat"
             elif now - self.last_sent >= 1 / self.config.output.send_hz:
-                packet = self.encoder.encode(body, frame.unix_us, self.layout.target_num)
+                packet = self.encoder.encode(body, frame.unix_us, pose["target_num"])
                 if self.config.output.mode == "droneengage_databus":
                     if self.databus is None:
                         raise RuntimeError("Configured DataBus transport is unavailable")
@@ -487,7 +490,11 @@ class LandingService:
                     "views": self.calibration.views if self.calibration else 0,
                     "session": self.session.status() if self.session else None,
                 },
-                "board": {"tags": len(self.layout.markers), "ids": list(self.layout.markers)},
+                "board": {
+                    "tags": len(self.board_ids()),
+                    "ids": self.board_ids(),
+                    "layouts": len(self.layouts),
+                },
                 "measurement": measurement,
                 "tracking_reason": self.tracker.reason,
                 "sent_count": self.sent_count,

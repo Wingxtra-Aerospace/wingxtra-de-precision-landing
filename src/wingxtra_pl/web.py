@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
 from .board_svg import board_svg
-from .calibration import Calibration, chessboard_svg
+from .calibration import Calibration, chessboard_svg, from_landmark
 from .camera_profiles import camera_profiles
 from .config import Config, Model
 from .service import LandingService
@@ -134,12 +134,14 @@ def create_app(data_dir: Path, service=None) -> FastAPI:
     @app.put("/api/board")
     def board_put(board: dict):
         service.update_board(board)
-        return {"tags": len(service.layout.markers)}
+        return {"tags": len(service.board_ids()), "layouts": len(service.layouts)}
 
     @app.get("/api/board.svg")
-    def board_image():
+    def board_image(layout: int = 0):
+        if not 0 <= layout < len(service.layouts):
+            raise HTTPException(404, "No such layout")
         return Response(
-            board_svg(service.layout),
+            board_svg(service.layouts[layout]),
             media_type="image/svg+xml",
             headers={"Content-Disposition": 'inline; filename="landing-board.svg"'},
         )
@@ -181,7 +183,11 @@ def create_app(data_dir: Path, service=None) -> FastAPI:
         )
 
     @app.put("/api/calibration")
-    def calibration_put(calibration: Calibration):
+    def calibration_put(data: dict):
+        if "image_dims" in data:
+            calibration = from_landmark(data, service.config.camera)
+        else:
+            calibration = Calibration.model_validate(data)
         service.import_calibration(calibration)
         return {"saved": True}
 

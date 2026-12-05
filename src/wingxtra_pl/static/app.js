@@ -293,8 +293,15 @@ $("cal-import").addEventListener("change", () =>
 );
 $("board-import").addEventListener("change", () =>
   action(async () => {
-    const data = await importFile($("board-import"));
-    if (data) $("board-json").value = JSON.stringify(data, null, 2);
+    const files = [...$("board-import").files];
+    if (!files.length) return;
+    if (files.some((file) => file.size > 1000000))
+      throw new Error("File exceeds 1 MB");
+    const layouts = await Promise.all(
+      files.map(async (file) => JSON.parse(await file.text())),
+    );
+    const data = layouts.length === 1 ? layouts[0] : { layouts };
+    $("board-json").value = JSON.stringify(data, null, 2);
   }),
 );
 $("board-save").addEventListener("click", () =>
