@@ -40,7 +40,7 @@ def create_app(data_dir: Path, service=None) -> FastAPI:
 
     app = FastAPI(
         title="Wingxtra Precision Landing",
-        version="1.0.0-rc.4",
+        version="1.0.0-rc.5",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
@@ -87,7 +87,7 @@ def create_app(data_dir: Path, service=None) -> FastAPI:
             "description": "Calibrated multi-tag landing",
             "icon": "mdi-target",
             "company": "Wingxtra Aerospace Ltd.",
-            "version": "1.0.0-rc.4",
+            "version": "1.0.0-rc.5",
             "webpage": "/",
             "api": "/openapi.json",
             "works_in_relative_paths": True,
