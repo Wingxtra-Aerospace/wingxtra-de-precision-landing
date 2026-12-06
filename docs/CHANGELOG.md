@@ -1,3 +1,8 @@
+# Unreleased
+
+- The settings page uses the BlueOS colours of the community precision landing extension: blue page, white
+  cards, Arial. The multi-tab layout is unchanged.
+
 # 1.0.0-rc.4 — camera and resolution pickers
 
 - Camera settings list detected USB and Pi cameras and their supported resolutions as optional dropdowns;
