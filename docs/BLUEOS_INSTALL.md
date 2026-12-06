@@ -14,14 +14,14 @@ Open the repository's **Actions → Validate and package BlueOS extension** work
 ghcr.io/wingxtra-aerospace/wingxtra-de-precision-landing:sha-<full-40-character-commit-sha>
 ```
 
-The image tag is tied to that commit; do not guess a version tag. A workflow run for a `v*` git tag also publishes the version without its `v` (e.g. `1.0.0-rc.4`); the FlightOS extension store installs those. The tag build fails unless the Dockerfile's `version` labels match the tag, so update them before tagging. The workflow also provides `blueos-image-arm64` and `blueos-image-amd64` artifacts with Docker image archives. If GHCR access is denied, the repository owner must make the new package public or configure registry authentication; package visibility is separate from repository visibility.
+The image tag is tied to that commit; do not guess a version tag. A workflow run for a `v*` git tag also publishes the version without its `v` (e.g. `1.0.0-rc.5`); the FlightOS extension store installs those. The tag build fails unless the Dockerfile's `version` labels match the tag, so update them before tagging. The workflow also provides `blueos-image-arm64` and `blueos-image-amd64` artifacts with Docker image archives. If GHCR access is denied, the repository owner must make the new package public or configure registry authentication; package visibility is separate from repository visibility.
 
 An alternative is to build on the target architecture and publish to your own registry:
 
 ```bash
 docker build --target test -t wingxtra-pl-test .
-docker build --target final -t YOUR_REGISTRY/wingxtra-pl:1.0.0-rc.4 .
-docker push YOUR_REGISTRY/wingxtra-pl:1.0.0-rc.4
+docker build --target final -t YOUR_REGISTRY/wingxtra-pl:1.0.0-rc.5 .
+docker push YOUR_REGISTRY/wingxtra-pl:1.0.0-rc.5
 ```
 
 For an offline bench machine, load the workflow's matching architecture archive with `docker load -i wingxtra-pl-arm64.tar.gz`. This gives a local `wingxtra-pl:arm64` image; it is not an automatic Bazaar listing. The extension can then be run locally with the network and volume settings below, or pushed to an accessible registry for the BlueOS manager.

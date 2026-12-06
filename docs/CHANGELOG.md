@@ -1,4 +1,4 @@
-# Unreleased
+# 1.0.0-rc.5 — BlueOS theme, NV10 preset and automatic router endpoint
 
 - The extension adds its own UDP endpoint to the FlightOS/BlueOS MAVLink router, so the manual MAVLink
   Endpoints step is no longer needed. The Connection tab shows the result and can turn it off.

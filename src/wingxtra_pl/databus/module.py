@@ -47,7 +47,7 @@ class CModule:
                 "c": [],
                 "d": ["T"],
                 "e": self.key,
-                "v": "1.0.0-rc.4",
+                "v": "1.0.0-rc.5",
                 "z": True,
                 "u": self.instance_time,
             },
