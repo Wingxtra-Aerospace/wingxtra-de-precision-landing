@@ -1,5 +1,10 @@
 # Unreleased
 
+- The extension adds its own UDP endpoint to the FlightOS/BlueOS MAVLink router, so the manual MAVLink
+  Endpoints step is no longer needed. The Connection tab shows the result and can turn it off.
+
+# Unreleased
+
 - The settings page uses the BlueOS colours of the community precision landing extension: blue page, white
   cards, Arial. The multi-tab layout is unchanged.
 

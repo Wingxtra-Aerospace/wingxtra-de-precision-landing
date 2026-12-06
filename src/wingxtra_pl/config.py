@@ -93,6 +93,8 @@ class OutputConfig(Model):
     source_component: int = Field(default=193, ge=2, le=255)
     heartbeat_timeout_s: float = Field(default=3.0, ge=0.5, le=10)
     send_hz: float = Field(default=20, ge=5, le=50)
+    # Adds a UDP client endpoint to listen_port in the FlightOS/BlueOS router; off for other installs.
+    register_router_endpoint: bool = True
     # Board-derived range for ArduPilot's MAVLink rangefinder (RNGFND1_TYPE=10, orientation down).
     distance_sensor: bool = False
     databus_host: str = Field(default="127.0.0.1", min_length=1, max_length=80)
