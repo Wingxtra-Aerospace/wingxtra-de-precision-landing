@@ -1,19 +1,16 @@
 :root {
-  --navy: #101f2e;
-  --ink: #172e40;
-  --muted: #627582;
-  --line: #dce5e9;
-  --teal: #087f79;
-  --bg: #f3f6f8;
+  /* BlueOS theme, as used by the community precision landing extension. */
+  --navy: #00527a;
+  --ink: #333;
+  --muted: #5f6b73;
+  --line: #ccc;
+  --teal: #0088cc;
+  --bg: #0088cc;
   --white: #fff;
-  --red: #b94242;
-  font-family:
-    Inter,
-    ui-sans-serif,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  --red: #dc3545;
+  --green: #28a745;
+  --on-blue: #e3f2fa;
+  font-family: Arial, sans-serif;
   color: var(--ink);
   font-synthesis: none;
 }
@@ -776,4 +773,49 @@ footer span {
   font-size: 12px;
   margin: 0;
   text-align: center;
+}
+
+/* Text and controls that sit directly on the blue page background. */
+header,
+.intro,
+footer {
+  color: white;
+  border-color: #ffffff59;
+}
+header .eyebrow,
+.intro p,
+.tab > .footnote,
+footer {
+  color: var(--on-blue);
+}
+.intro button:not(.secondary, .danger, .quiet),
+.intro .button {
+  background: white;
+  color: var(--teal);
+}
+.intro .secondary {
+  background: transparent;
+  border-color: white;
+  color: white;
+}
+.brand-mark {
+  color: white;
+  border-color: #ffffff80;
+}
+nav button.selected {
+  background: #ffffff1f;
+  border-left-color: white;
+}
+nav button.selected,
+nav button {
+  color: white;
+}
+header .pill {
+  color: var(--ink);
+}
+.nav-label,
+.brand small,
+.aside-footer,
+.aside-footer small {
+  color: var(--on-blue);
 }
