@@ -58,6 +58,19 @@ CAMERA_PROFILES = {
         "height": 720,
         "fps": 30,
     },
+    "siyi-nv10": {
+        "label": "SIYI NV10 via the FlightOS SIYI relay",
+        "recommended_mode": "gimbal",
+        "kind": "rtsp",
+        # The SIYI extension's relay shares one camera connection with every viewer; read directly, the
+        # NV10 stalled for up to 2 s while other clients also held its stream.
+        "source": "rtsp://127.0.0.1:8555/video2",
+        "camera_id": "siyi-nv10",
+        "lens_profile": "visible-fixed-focus",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+    },
     "xfrobot-z1-mini": {
         "label": "XFRobot Z1 Mini",
         "recommended_mode": "gimbal",
