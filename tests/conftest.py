@@ -10,6 +10,12 @@ from wingxtra_pl.config import CameraConfig
 from wingxtra_pl.landing_target_layout import LandingTargetLayout
 
 
+@pytest.fixture(autouse=True)
+def no_router_api(monkeypatch):
+    # Services under test must not reach a real MAVLink router API on this machine.
+    monkeypatch.setattr("wingxtra_pl.service.register_endpoint", lambda host, port: "ok")
+
+
 @pytest.fixture
 def camera():
     return CameraConfig(width=1280, height=720)

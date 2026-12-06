@@ -57,9 +57,11 @@ Set the camera identity, fixed focus profile, delivered width and height in **Ca
 
 Network image timestamps are local decode receipt times; only USB and Pi camera frames carry a capture timestamp. They cannot reveal camera-side buffering, a frozen image repeatedly encoded as new frames, or hidden stream delay. Measure end-to-end exposure-to-output latency on the actual camera and verify the installed video pipeline under load.
 
-## 4. Add the MAVLink endpoint
+## 4. MAVLink endpoint
 
-BlueOS must remain the only owner of the flight-controller serial/USB link. In **MAVLink Endpoints**, add a UDP **client/output** endpoint with destination **127.0.0.1:14771**. The extension listens there and replies to the source endpoint of valid incoming autopilot heartbeats. Do not configure both sides as passive UDP servers.
+BlueOS must remain the only owner of the flight-controller serial/USB link. On start and after each saved configuration, the extension adds a UDP **client/output** endpoint named **Wingxtra Precision Landing** with destination **127.0.0.1:14771** (its listen port) to the FlightOS/BlueOS MAVLink router, and the Connection tab shows whether that worked. The extension listens there and replies to the source endpoint of valid incoming autopilot heartbeats. Do not configure both sides as passive UDP servers.
+
+To manage the endpoint yourself, set **Add the router endpoint automatically** to Off and add it in **MAVLink Endpoints**.
 
 In this extension's **Connection** tab:
 

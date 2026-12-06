@@ -232,6 +232,7 @@ function populate() {
     "source-component": o.source_component,
     "send-hz": o.send_hz,
     "distance-sensor": String(o.distance_sensor),
+    "router-endpoint-auto": String(o.register_router_endpoint),
     "heartbeat-timeout": o.heartbeat_timeout_s,
     "databus-host": o.databus_host,
     "databus-port": o.databus_port,
@@ -295,6 +296,7 @@ $("connection-form").addEventListener("submit", (event) => {
       source_component: num("source-component"),
       send_hz: num("send-hz"),
       distance_sensor: $("distance-sensor").value === "true",
+      register_router_endpoint: $("router-endpoint-auto").value === "true",
       heartbeat_timeout_s: num("heartbeat-timeout"),
       databus_host: $("databus-host").value,
       databus_port: num("databus-port"),
@@ -456,6 +458,7 @@ async function refresh() {
       : "No fresh autopilot heartbeat",
   );
   text("packet-count", s.sent_count);
+  text("router-endpoint", s.router_endpoint);
   text(
     "plnd-lag",
     s.suggested_plnd_lag_s !== null

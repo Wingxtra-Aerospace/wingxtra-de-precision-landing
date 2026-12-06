@@ -19,16 +19,26 @@ from .gimbal import target_in_body
 from .landing_target_layout import parse_layouts
 from .mavlink_out.databus_internal_mavlink import DroneEngageDatabusInternalMavlinkOut
 from .mavlink_out.udp import LandingTargetEncoder, RouterLink
+from .router_endpoint import register_endpoint
 from .storage import atomic_json
 from .tracking import TargetTracker
 from .vision_multitag import DetectorConfig, MultiTagPoseEstimator
 
 
 class LandingService:
-    def __init__(self, data_dir: Path, *, camera_factory=Camera, link_factory=RouterLink):
+    def __init__(
+        self,
+        data_dir: Path,
+        *,
+        camera_factory=Camera,
+        link_factory=RouterLink,
+        endpoint_registrar=None,
+    ):
         self.data = data_dir
         self.data.mkdir(parents=True, exist_ok=True)
         self.camera_factory, self.link_factory = camera_factory, link_factory
+        self.endpoint_registrar = endpoint_registrar
+        self.router_endpoint = "not registered"
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.thread = None
@@ -117,6 +127,8 @@ class LandingService:
                     c.databus_host, c.databus_port, module_key=c.databus_module_key
                 )
             self.link, self.databus = link, databus
+            if self.config.output.register_router_endpoint:
+                self._register_router_endpoint()
         except OSError as exc:
             if link:
                 link.close()
@@ -128,6 +140,20 @@ class LandingService:
                 "check Linux socket support, address and port"
             )
             self.event("link_error", reason=self.error)
+
+    def _register_router_endpoint(self):
+        # The router API can take seconds to answer; never hold the service lock for it.
+        c = self.config.output
+        self.router_endpoint = "registering"
+
+        def run():
+            result = (self.endpoint_registrar or register_endpoint)(c.listen_host, c.listen_port)
+            with self.lock:
+                if self.config.output is c:
+                    self.router_endpoint = result
+            self.event("router_endpoint", result=result)
+
+        threading.Thread(target=run, name="router-endpoint", daemon=True).start()
 
     def start(self):
         with self.lock:
@@ -522,6 +548,9 @@ class LandingService:
                 "connection": self.link.status(now)
                 if self.link
                 else {"connected": False, "armed": None, "heartbeat_age_s": None},
+                "router_endpoint": self.router_endpoint
+                if self.config.output.register_router_endpoint
+                else "managed manually",
                 "calibration": {
                     "valid": self.estimator is not None,
                     "rms_px": self.calibration.rms_px if self.calibration else None,

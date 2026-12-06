@@ -496,9 +496,10 @@
         </div>
         <form id="connection-form" class="panel form-panel">
           <p class="callout">
-            In BlueOS MAVLink Endpoints, add a UDP client destination
-            <b>127.0.0.1:14771</b> (or your selected address and port). Incoming
-            autopilot heartbeats establish the return path.
+            The extension adds a UDP client endpoint to its listen port in the
+            FlightOS MAVLink router itself. Router endpoint:
+            <b id="router-endpoint">checking</b>. Incoming autopilot heartbeats
+            establish the return path.
           </p>
           <div class="form-grid">
             <label
@@ -547,6 +548,15 @@
               >
                 <option value="false">Off</option>
                 <option value="true">On — RNGFND1_TYPE=10</option>
+              </select></label
+            ><label
+              >Add the router endpoint automatically<select
+                id="router-endpoint-auto"
+              >
+                <option value="true">On</option>
+                <option value="false">
+                  Off — I manage it in MAVLink Endpoints
+                </option>
               </select></label
             ><label
               >Heartbeat timeout, seconds<input
