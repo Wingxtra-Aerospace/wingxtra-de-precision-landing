@@ -1,5 +1,10 @@
 # Unreleased
 
+- Gimbal camera preset for the SIYI NV10 through the FlightOS SIYI extension's RTSP relay, which shares one camera
+  connection. Read directly, the NV10 stalled for up to 2 s; through the relay it ran 40 s with no drop-outs.
+
+# Unreleased
+
 - The settings page uses the BlueOS colours of the community precision landing extension: blue page, white
   cards, Arial. The multi-tab layout is unchanged.
 
